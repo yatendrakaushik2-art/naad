@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naad · Study frequencies</title>
+<meta name="description" content="A quiet tone generator for study sessions: any frequency, solfeggio presets, binaural beats, background noise and a timer.">
+<meta name="theme-color" content="#0d0f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0d0f14; --panel:#151821; --line:#252a36; --text:#ece8df; --dim:#8b90a0;
+    --acc:hsl(200 60% 72%);
+    --font:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font)}
+  body{min-height:100dvh;display:flex;justify-content:center;
+       padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  [hidden]{display:none!important}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:0;padding:0}
+  .app{width:100%;max-width:440px;padding:14px 20px 40px}
+
+  header{display:flex;align-items:baseline;gap:10px;padding:6px 0 2px}
+  .mark{font-size:22px;color:var(--acc);transition:color .6s}
+  .name{font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--dim)}
+  #info{margin-left:auto;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;
+        color:var(--dim);font-size:14px;align-self:center}
+
+  .orb{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:10px auto 0}
+  .orb canvas{position:absolute;inset:0;width:100%;height:100%}
+  .read{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #freq{width:5.2ch;font-size:clamp(40px,13vw,54px);font-weight:300;text-align:center;background:none;border:0;
+        outline:0;padding:0;letter-spacing:-.02em;font-variant-numeric:tabular-nums;-moz-appearance:textfield;
+        border-bottom:1px solid transparent}
+  #freq:focus{border-bottom-color:var(--acc)}
+  #freq::-webkit-outer-spin-button,#freq::-webkit-inner-spin-button{-webkit-appearance:none}
+  .hz{font-size:12px;letter-spacing:.3em;color:var(--dim);margin-top:2px}
+  #label{font-size:13px;color:var(--acc);margin:8px 0 0;min-height:18px;text-align:center;transition:color .6s}
+
+  .row{display:flex;align-items:center;gap:12px}
+  .nudge{margin-top:8px}
+  .nudge button{width:40px;height:40px;border:1px solid var(--line);border-radius:50%;font-size:20px;color:var(--dim);flex:none}
+  input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:28px;background:none;margin:0;min-width:0}
+  input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line);border-radius:2px}
+  input[type=range]::-moz-range-track{height:2px;background:var(--line);border-radius:2px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+        background:var(--acc);margin-top:-9px;border:0}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--acc);border:0}
+
+  .playwrap{display:flex;flex-direction:column;align-items:center;margin:14px 0 6px}
+  #play{width:72px;height:72px;border-radius:50%;background:var(--acc);color:#0d0f14;display:grid;place-items:center;
+        transition:background .6s,transform .15s}
+  #play:active{transform:scale(.95)}
+  #play svg{width:26px;height:26px;fill:currentColor}
+  #left{font-size:12px;color:var(--dim);min-height:16px;margin-top:8px;font-variant-numeric:tabular-nums}
+
+  h2{font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:26px 0 10px}
+  .seg{display:flex;background:var(--panel);border-radius:12px;padding:3px}
+  .seg button{flex:1;padding:10px 4px;border-radius:9px;font-size:14px;color:var(--dim)}
+  .seg button[aria-pressed=true]{background:var(--line);color:var(--text)}
+  .hint{font-size:12px;color:var(--dim);margin:8px 2px 0;line-height:1.45}
+  #beatBox{margin-top:12px}
+  #beatBox output,#volBox output{font-size:13px;color:var(--dim);width:64px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+  .lab{font-size:13px;color:var(--dim);width:52px;flex:none}
+
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 6px;margin:10px -20px 0;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);border-radius:14px;padding:9px 14px;text-align:left;min-width:64px;position:relative}
+  .chip b{display:block;font-weight:500;font-size:16px;font-variant-numeric:tabular-nums}
+  .chip small{display:block;font-size:11px;color:var(--dim);margin-top:1px;white-space:nowrap}
+  .chip[aria-pressed=true]{border-color:var(--acc);background:var(--panel)}
+  .chip.flat{padding:9px 16px;min-width:0;font-size:14px}
+  .chip .x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--line);
+           font-size:12px;line-height:20px;text-align:center;color:var(--text)}
+  .empty{font-size:13px;color:var(--dim);padding:10px 2px}
+  #save{font-size:13px;color:var(--acc);border:1px solid var(--line);border-radius:14px;padding:9px 14px;flex:none}
+
+  dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:22px;
+         max-width:400px;width:calc(100% - 40px);line-height:1.55;font-size:14px}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  dialog h3{margin:0 0 8px;font-weight:500;font-size:17px}
+  dialog p{margin:0 0 12px;color:#c9c6bf}
+  dialog b{color:var(--text);font-weight:600}
+  dialog button{margin-top:4px;width:100%;padding:12px;border-radius:12px;background:var(--line)}
+  :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="mark">नाद</span><span class="name">Naad</span>
+    <button id="info" aria-label="About these sounds">i</button>
+  </header>
+
+  <div class="orb">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="read">
+      <input id="freq" type="number" inputmode="decimal" min="1" max="20000" step="any" aria-label="Frequency in hertz">
+      <span class="hz">HZ</span>
+      <p id="label"></p>
+    </div>
+  </div>
+
+  <div class="row nudge">
+    <button id="minus" aria-label="Lower by 1 hertz">−</button>
+    <input id="slide" type="range" min="0" max="1000" aria-label="Frequency slider">
+    <button id="plus" aria-label="Raise by 1 hertz">+</button>
+  </div>
+
+  <div class="playwrap">
+    <button id="play" aria-label="Play"></button>
+    <div id="left"></div>
+  </div>
+
+  <div class="seg" id="mode">
+    <button data-v="tone">Pure tone</button>
+    <button data-v="bin">Binaural beat</button>
+  </div>
+  <div id="beatBox" hidden>
+    <div class="row"><span class="lab">Beat</span>
+      <input id="beat" type="range" min="0.5" max="40" step="0.5" aria-label="Beat rate">
+      <output id="beatOut"></output></div>
+    <p class="hint">Headphones needed. Each ear gets a slightly different tone and the brain hears the difference as a slow pulse.</p>
+  </div>
+
+  <h2>Presets</h2>
+  <div class="seg" id="tabs">
+    <button data-v="solf">Solfeggio</button>
+    <button data-v="wave">Brainwave</button>
+    <button data-v="mine">Mine</button>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <h2>Background</h2>
+  <div class="chips" id="noise" style="margin-top:0"></div>
+  <div class="row" id="nvolRow" hidden><span class="lab">Level</span>
+    <input id="nvol" type="range" min="0" max="1" step="0.01" aria-label="Background level"></div>
+
+  <h2>Timer</h2>
+  <div class="chips" id="timer" style="margin-top:0"></div>
+
+  <h2>Tone</h2>
+  <div class="row" id="volBox"><span class="lab">Volume</span>
+    <input id="vol" type="range" min="0" max="1" step="0.01" aria-label="Tone volume"></div>
+  <div class="seg" id="wave" style="margin-top:10px">
+    <button data-v="sine">Pure (sine)</button>
+    <button data-v="triangle">Warm (triangle)</button>
+  </div>
+</div>
+
+<dialog id="about">
+  <h3>About these sounds</h3>
+  <p><b>Any frequency.</b> Tap the big number and type anything from 1 to 20000 Hz. Phone speakers cannot reproduce much below about 150 Hz, so use headphones for low tones.</p>
+  <p><b>Solfeggio and 432 Hz.</b> These come from tradition. There are no good clinical trials showing they heal anything. Use them if you find them calming.</p>
+  <p><b>Binaural beats.</b> Trials show small and inconsistent effects on attention, memory and anxiety. Worth a try, not a treatment.</p>
+  <p><b>Background noise.</b> Brown, pink and white noise mask distracting sounds. Brown is the deepest and softest.</p>
+  <p><b>Hearing.</b> Keep it quiet enough to talk over. A steady tone for hours can tire the ears, so use the timer.</p>
+  <button id="closeAbout">Close</button>
+</dialog>
+
+<script>
+// ---------- data ----------
+const SOLF = [[136.1,'Om'],[174,'Ease'],[285,'Restore'],[396,'Release'],[417,'Change'],[432,'Calm tuning'],
+              [528,'Renewal'],[639,'Connection'],[741,'Clarity'],[852,'Intuition'],[963,'Stillness']];
+const WAVES = [[2,'Delta','Deep rest'],[6,'Theta','Meditation'],[10,'Alpha','Calm focus'],
+               [14,'Low beta','Study'],[18,'Beta','Alert'],[40,'Gamma','Intense focus']];
+const NOISES = [['off','Off'],['brown','Brown'],['pink','Pink'],['white','White']];
+const TIMERS = [[0,'Off'],[15,'15 min'],[25,'25 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']];
+const FMIN = 20, FMAX = 2000, CARRIER = 200;
+
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const fmt = f => String(Math.round(f*10)/10);
+
+// ---------- state ----------
+let S = {freq:528, mode:'tone', beat:10, wave:'sine', vol:0.5, noise:'off', nvol:0.4, timer:0, tab:'solf', favs:[]};
+try { Object.assign(S, JSON.parse(localStorage.getItem('naad') || '{}')); } catch(e){}
+const save = () => { try { localStorage.setItem('naad', JSON.stringify(S)); } catch(e){} };
+
+// ---------- audio ----------
+let ctx, master, toneGain, noiseGain, oscL, oscR, noiseNode = null, playing = false, endAt = 0, tick = null;
+const keepAlive = makeSilentAudio();
+
+function makeSilentAudio(){
+  // A silent looping track keeps the tab alive with the screen off and gives lock-screen controls.
+  const sr = 8000, n = sr*10, b = new Uint8Array(44+n), v = new DataView(b.buffer);
+  const w = (o,s) => { for (let i=0;i<s.length;i++) b[o+i] = s.charCodeAt(i); };
+  w(0,'RIFF'); v.setUint32(4,36+n,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true);
+  v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr,true); v.setUint16(32,1,true);
+  v.setUint16(34,8,true); w(36,'data'); v.setUint32(40,n,true); b.fill(128,44);
+  const a = new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));
+  a.loop = true; return a;
+}
+
+function initAudio(){
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
+  master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+  toneGain = ctx.createGain(); toneGain.connect(master);
+  noiseGain = ctx.createGain(); noiseGain.connect(master);
+  const merge = ctx.createChannelMerger(2); merge.connect(toneGain);
+  oscL = ctx.createOscillator(); oscR = ctx.createOscillator();
+  oscL.connect(merge,0,0); oscR.connect(merge,0,1);
+  applyTone(true); oscL.start(); oscR.start();
+  applyNoise();
+}
+
+function applyTone(now){
+  if (!ctx) return;
+  const t = ctx.currentTime, half = S.mode === 'bin' ? S.beat/2 : 0, tc = now ? 0.001 : 0.03;
+  oscL.type = oscR.type = S.wave;
+  oscL.frequency.setTargetAtTime(Math.max(0.1, S.freq-half), t, tc);
+  oscR.frequency.setTargetAtTime(S.freq+half, t, tc);
+  toneGain.gain.setTargetAtTime(S.vol*S.vol*0.6, t, 0.05);
+  noiseGain.gain.setTargetAtTime(S.nvol*S.nvol*0.7, t, 0.05);
+}
+
+function noiseBuffer(type){
+  const sr = ctx.sampleRate, len = sr*5, fade = Math.floor(sr*0.25), buf = ctx.createBuffer(2, len, sr);
+  for (let ch=0; ch<2; ch++){
+    const raw = new Float32Array(len+fade);
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
+    for (let i=0;i<raw.length;i++){
+      const w = Math.random()*2-1;
+      if (type === 'white') raw[i] = w*0.35;
+      else if (type === 'pink'){
+        b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.969*b2+w*0.153852;
+        b3=0.8665*b3+w*0.3104856; b4=0.55*b4+w*0.5329522; b5=-0.7616*b5-w*0.016898;
+        raw[i] = (b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.09; b6 = w*0.115926;
+      } else { last = (last+0.02*w)/1.02; raw[i] = last*3; }
+    }
+    const d = buf.getChannelData(ch);
+    d.set(raw.subarray(0,len));
+    for (let i=0;i<fade;i++){ const k = i/fade; d[i] = raw[i]*Math.sqrt(k) + raw[len+i]*Math.sqrt(1-k); } // seamless loop
+  }
+  return buf;
+}
+
+function applyNoise(){
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  if (noiseNode){ const old = noiseNode; old.g.gain.setTargetAtTime(0,t,0.1); setTimeout(()=>{ try{old.src.stop()}catch(e){} },600); noiseNode = null; }
+  if (S.noise === 'off') return;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = noiseBuffer(S.noise); src.loop = true; g.gain.value = 0;
+  src.connect(g); g.connect(noiseGain); src.start(); g.gain.setTargetAtTime(1,t,0.15);
+  noiseNode = {src,g};
+}
+
+function start(){
+  initAudio(); ctx.resume(); playing = true;
+  master.gain.cancelScheduledValues(ctx.currentTime);
+  master.gain.setTargetAtTime(1, ctx.currentTime, 0.15);
+  keepAlive.play().catch(()=>{});
+  armTimer(); ui(); loop();
+}
+function stop(fade){
+  if (!ctx) return;
+  fade = fade || 0.3; playing = false;
+  master.gain.cancelScheduledValues(ctx.currentTime);
+  master.gain.setTargetAtTime(0, ctx.currentTime, fade/4);
+  setTimeout(()=>{ if (!playing){ ctx.suspend(); keepAlive.pause(); } }, fade*1000+300);
+  clearInterval(tick); endAt = 0; ui();
+}
+function armTimer(){
+  clearInterval(tick); endAt = S.timer ? Date.now()+S.timer*60000 : 0;
+  if (endAt) tick = setInterval(()=>{ if (Date.now() >= endAt) stop(4); else showLeft(); }, 500);
+  showLeft();
+}
+function showLeft(){
+  if (!endAt || !playing){ $('left').textContent = ''; return; }
+  const s = Math.max(0, Math.round((endAt-Date.now())/1000));
+  $('left').textContent = Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' left';
+}
+document.addEventListener('visibilitychange', ()=>{ if (playing && ctx && ctx.state !== 'running') ctx.resume(); });
+if ('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('play', start);
+  navigator.mediaSession.setActionHandler('pause', ()=>stop());
+}
+
+// ---------- ui ----------
+const toSlide = f => Math.round(1000*Math.log(clamp(f,FMIN,FMAX)/FMIN)/Math.log(FMAX/FMIN));
+const fromSlide = v => { const f = FMIN*Math.pow(FMAX/FMIN, v/1000); return f < 100 ? Math.round(f*2)/2 : Math.round(f); };
+
+function describe(){
+  if (S.mode === 'bin'){
+    const w = WAVES.find(x => x[0] === S.beat);
+    return (w ? w[1]+' · '+w[2] : 'Custom beat') + ' · ' + fmt(S.beat) + ' Hz pulse';
+  }
+  const p = SOLF.find(x => x[0] === S.freq);
+  return p ? p[1] : 'Custom tone';
+}
+function hue(){ return 190 + 150*Math.log(clamp(S.freq,FMIN,FMAX)/FMIN)/Math.log(FMAX/FMIN); }
+
+function setFreq(f){ if (!isFinite(f)) return ui(); S.freq = clamp(Math.round(f*10)/10, 1, 20000); applyTone(); ui(); }
+
+function seg(id, key, after){
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; after && after(); applyTone(); ui(); });
+}
+function chip(html, on, flat){ const b = document.createElement('button'); b.className = 'chip'+(flat?' flat':''); b.innerHTML = html; b.setAttribute('aria-pressed', on); return b; }
+
+function renderChips(){
+  const box = $('chips'); box.innerHTML = '';
+  if (S.tab === 'solf') SOLF.forEach(([f,n]) => {
+    const b = chip('<b>'+fmt(f)+'</b><small>'+n+'</small>', S.mode==='tone' && S.freq===f);
+    b.onclick = () => { S.mode = 'tone'; setFreq(f); }; box.append(b);
+  });
+  if (S.tab === 'wave') WAVES.forEach(([bt,n,d]) => {
+    const b = chip('<b>'+n+'</b><small>'+bt+' Hz · '+d+'</small>', S.mode==='bin' && S.beat===bt);
+    b.onclick = () => { S.mode = 'bin'; S.beat = bt; if (S.freq < 100 || S.freq > 500) S.freq = CARRIER; applyTone(); ui(); }; box.append(b);
+  });
+  if (S.tab === 'mine'){
+    const s = document.createElement('button'); s.id = 'save'; s.textContent = '+ Save current';
+    s.onclick = () => { const v = {f:S.freq, m:S.mode, b:S.beat};
+      if (!S.favs.some(x => x.f===v.f && x.m===v.m && (v.m==='tone' || x.b===v.b))) S.favs.push(v); ui(); };
+    box.append(s);
+    S.favs.forEach((v,i) => {
+      const on = S.mode===v.m && S.freq===v.f && (v.m==='tone' || S.beat===v.b);
+      const b = chip('<b>'+fmt(v.f)+'</b><small>'+(v.m==='bin' ? fmt(v.b)+' Hz beat' : 'Tone')+'</small><span class="x" role="button" aria-label="Remove">×</span>', on);
+      b.onclick = e => { if (e.target.classList.contains('x')){ S.favs.splice(i,1); ui(); return; }
+        S.mode = v.m; if (v.m==='bin') S.beat = v.b; setFreq(v.f); };
+      box.append(b);
+    });
+  }
+}
+function renderRow(id, list, key, after){
+  const box = $(id); box.innerHTML = '';
+  list.forEach(([v,n]) => { const b = chip(n, S[key]===v, true); b.onclick = () => { S[key] = v; after(); ui(); }; box.append(b); });
+}
+
+const ICON = { play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', pause:'<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>' };
+
+function ui(){
+  if (document.activeElement !== $('freq')) $('freq').value = fmt(S.freq);
+  $('slide').value = toSlide(S.freq);
+  $('label').textContent = describe();
+  document.documentElement.style.setProperty('--acc', 'hsl('+hue().toFixed(0)+' 60% 72%)');
+  $('play').innerHTML = playing ? ICON.pause : ICON.play;
+  $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  [['mode','mode'],['tabs','tab'],['wave','wave']].forEach(([id,k]) =>
+    $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])));
+  $('beatBox').hidden = S.mode !== 'bin';
+  $('beat').value = S.beat; $('beatOut').textContent = fmt(S.beat)+' Hz';
+  $('vol').value = S.vol; $('nvol').value = S.nvol; $('nvolRow').hidden = S.noise === 'off';
+  renderChips();
+  renderRow('noise', NOISES, 'noise', applyNoise);
+  renderRow('timer', TIMERS, 'timer', () => { if (playing) armTimer(); });
+  showLeft();
+  if ('mediaSession' in navigator && window.MediaMetadata){
+    navigator.mediaSession.metadata = new MediaMetadata({title: fmt(S.freq)+' Hz', artist: describe(), album: 'Naad'});
+    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+  }
+  save(); if (!playing) draw(0);
+}
+
+$('play').onclick = () => playing ? stop() : start();
+$('freq').addEventListener('change', e => setFreq(parseFloat(e.target.value)));
+$('freq').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('freq').addEventListener('focus', e => e.target.select());
+$('slide').addEventListener('input', e => setFreq(fromSlide(+e.target.value)));
+$('minus').onclick = () => setFreq(S.freq-1);
+$('plus').onclick = () => setFreq(S.freq+1);
+$('beat').addEventListener('input', e => { S.beat = +e.target.value; applyTone(); ui(); });
+$('vol').addEventListener('input', e => { S.vol = +e.target.value; applyTone(); save(); });
+$('nvol').addEventListener('input', e => { S.nvol = +e.target.value; applyTone(); save(); });
+seg('mode','mode'); seg('tabs','tab'); seg('wave','wave');
+$('info').onclick = () => $('about').showModal();
+$('closeAbout').onclick = () => $('about').close();
+
+// ---------- rings ----------
+const cv = $('cv'), g = cv.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let phase = 0, lastTs = 0, raf = 0;
+function draw(dt){
+  const dpr = window.devicePixelRatio || 1, size = cv.clientWidth;
+  if (cv.width !== Math.round(size*dpr) || cv.height !== cv.width){ cv.width = cv.height = Math.round(size*dpr); }
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,size,size);
+  const c = size/2, r0 = size*0.33, R = size*0.5-1, h = hue().toFixed(0), n = 5;
+  const speed = S.mode === 'bin' ? clamp(S.beat/40, 0.06, 0.5) : 0.12;
+  if (playing && !calm) phase = (phase + dt*speed) % 1;
+  const glow = g.createRadialGradient(c,c,r0*0.2,c,c,r0);
+  glow.addColorStop(0,'hsla('+h+',60%,70%,'+(playing?0.10:0.04)+')'); glow.addColorStop(1,'hsla('+h+',60%,70%,0)');
+  g.fillStyle = glow; g.beginPath(); g.arc(c,c,r0,0,7); g.fill();
+  g.lineWidth = 1;
+  for (let i=0;i<n;i++){
+    const p = (phase + i/n) % 1, a = playing ? (1-p)*0.55 : 0.10;
+    g.strokeStyle = 'hsla('+h+',60%,72%,'+a+')'; g.beginPath(); g.arc(c,c,r0+p*(R-r0),0,7); g.stroke();
+  }
+}
+function loop(){
+  cancelAnimationFrame(raf); lastTs = 0;
+  const step = ts => { draw(lastTs ? Math.min(0.1,(ts-lastTs)/1000) : 0); lastTs = ts; if (playing) raf = requestAnimationFrame(step); };
+  raf = requestAnimationFrame(step);
+}
+addEventListener('resize', () => draw(0));
+
+ui();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
