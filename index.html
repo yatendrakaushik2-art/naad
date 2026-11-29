@@ -198,9 +198,14 @@ function makeSilentAudio(){
 
 function initAudio(){
   if (ctx) return;
-  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try { ctx = new AC({latencyHint:'playback'}); } catch(e){ ctx = new AC(); } // big buffers: no crackle on phones or Bluetooth
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
-  master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+  master = ctx.createGain(); master.gain.value = 0;
+  // Safety limiter: only acts if tone + noise together would clip, so the sound never distorts.
+  const lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.25;
+  master.connect(lim); lim.connect(ctx.destination);
   toneGain = ctx.createGain(); toneGain.connect(master);
   noiseGain = ctx.createGain(); noiseGain.connect(master);
   const merge = ctx.createChannelMerger(2); merge.connect(toneGain);
@@ -216,12 +221,15 @@ function applyTone(now){
   oscL.type = oscR.type = S.wave;
   oscL.frequency.setTargetAtTime(Math.max(0.1, S.freq-half), t, tc);
   oscR.frequency.setTargetAtTime(S.freq+half, t, tc);
-  toneGain.gain.setTargetAtTime(S.vol*S.vol*0.6, t, 0.05);
+  toneGain.gain.setTargetAtTime(S.vol*S.vol*0.5*earComp(S.freq), t, 0.05);
   noiseGain.gain.setTargetAtTime(S.nvol*S.nvol*0.7, t, 0.05);
 }
 
+// The ear is weak at low pitches and sharpest around 2-5 kHz. Lift lows a little and soften highs so loudness feels even.
+function earComp(f){ return f < 200 ? Math.min(1.5, Math.pow(200/f, 0.4)) : f > 1000 ? Math.max(0.25, Math.pow(1000/f, 0.5)) : 1; }
+
 function noiseBuffer(type){
-  const sr = ctx.sampleRate, len = sr*5, fade = Math.floor(sr*0.25), buf = ctx.createBuffer(2, len, sr);
+  const sr = ctx.sampleRate, len = sr*20, fade = Math.floor(sr*0.5), buf = ctx.createBuffer(2, len, sr);
   for (let ch=0; ch<2; ch++){
     const raw = new Float32Array(len+fade);
     let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
