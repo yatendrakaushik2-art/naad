@@ -2,6 +2,8 @@
 
 A tone generator and ambience mixer for study and rest. It looks like a small 1980s bench instrument: one liquid-crystal display, hard keys, and an **i** beside every sound that says what it is, what it is used for, how to use it and how strong the evidence is.
 
+Live: https://yatendrakaushik2-art.github.io/naad/
+
 Naad is a single-page web app. It installs to the phone home screen, works offline, has no accounts, no ads and no tracking. Settings stay on the device.
 
 ## Contents
@@ -84,7 +86,7 @@ The claims and their sources are in [docs/RESEARCH.md](docs/RESEARCH.md). Naad i
 
 ```
 index.html            The whole app: markup, styles, script
-sounds.js             Sound engine and all reference text. Shared with the Dhyan repo
+sounds.js             Sound engine and all reference text
 audio/*.opus          Thirty ambience loops (Ogg Opus)
 sw.js                 Service worker: offline shell, recordings cached on first play
 manifest.webmanifest  Install metadata
@@ -94,7 +96,7 @@ docs/RESEARCH.md      Evidence behind every label, with links
 CHANGELOG.md
 ```
 
-`sounds.js` and `audio/` are shared with [Dhyan](https://github.com/yatendrakaushik2-art/dhyan) by copying. When either changes here, copy it there as well and release both.
+[Dhyan](https://github.com/yatendrakaushik2-art/Dhyan), the Pomodoro timer, has its own recordings and an older copy of `sounds.js` for its tone. The two apps are released separately.
 
 ## Architecture
 
@@ -178,8 +180,7 @@ No one has listened to these on a real phone speaker as part of the checks. Sign
 
 1. Bump `SHELL` in `sw.js`. Bump `AUDIO` only if a recording changed.
 2. Update the version in the Guide footer of `index.html` and add a `CHANGELOG.md` entry.
-3. If `sounds.js` or `audio/` changed, copy them to the Dhyan repository and release that too.
-4. Commit and push `main`. GitHub Pages serves the branch.
+3. Commit and push `main`. GitHub Pages serves the branch.
 
 ## Sound credits and licences
 

@@ -1,6 +1,7 @@
 /*
- * sounds.js: the sound engine shared by Naad and Dhyan.
- * Keep the two copies byte-identical. Edit here, then copy to both repos.
+ * sounds.js: the sound engine and reference text of Naad.
+ * Dhyan carries an older copy for its tone generator and has its own recordings,
+ * so the two files are no longer kept identical.
  *
  * What it gives the page (window.NaadSound):
  *   GROUPS, SCENES   the ambience list. Real recordings in audio/, noise colours made in code.
@@ -419,7 +420,7 @@
   window.NaadSound = {
     GROUPS: GROUPS, SCENES: SCENES, LIBRARY: LIBRARY, TYPES: TYPES, SHAPES: SHAPES, GUIDE: GUIDE,
     info: info, band: function (hz) { return band(hz)[2]; },
-    // the two short lists Dhyan shows on its Sound tab
+    // two short lists kept for older callers
     SOLF: [[136.1, 'Om']].concat(solf.slice(0, 4), [[432, 'Calm tuning']], solf.slice(4)),
     WAVES: [[2, 'Delta', 'Deep rest'], [6, 'Theta', 'Meditation'], [10, 'Alpha', 'Calm focus'], [14, 'Low beta', 'Study'], [18, 'Beta', 'Alert'], [40, 'Gamma', 'Intense focus']],
     create: create, createTone: createTone, output: output, keepAlive: keepAlive
