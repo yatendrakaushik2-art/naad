@@ -1,5 +1,24 @@
 # Changelog
 
+## 4.0.0 (2026-12-01)
+
+Naad is now one simple screen. The old app is kept whole as `full.html`, and `REMOVED.md` lists everything that left the main screen and where it is.
+
+### Added
+- Gamma focus: a 40 Hz binaural beat, 340 Hz in the left ear and 380 Hz in the right. Earphones needed. Checked by rendering the tone offline and counting cycles in each channel.
+- `REMOVED.md`, the log of what was removed.
+- An "Old full app" link at the bottom of the screen.
+
+### Changed
+- `index.html` is rewritten: one display, one Play key for tone and background together, six tones, Own Hz, five backgrounds (one at a time), two level sliders, four timer keys.
+- The old `index.html` (3.2.4) is renamed `full.html`, unchanged. `sounds.js` and `audio/` are unchanged.
+- The simple screen saves under `naad4`. `full.html` keeps `naad`.
+- The display shows the beat rate for a beat tone and names the pitch in each ear.
+- Service worker shell cache is `naad-v10` and now holds `full.html`.
+
+### Removed from the main screen
+- Tabs, Library, Shastra and its practices, Guide, the "i" buttons, extra tone types and wave shapes, the frequency and beat sliders, 25 recordings, six noise colours, ambience mixing. All of it still runs in `full.html`.
+
 ## 3.2.4 (2026-11-30)
 
 A screen recording showed the phone was still playing the 3.2.1 sound engine: the page was new but the browser's own cache kept the old `sounds.js`, so none of the fade fixes had reached it.
