@@ -635,8 +635,13 @@
    *   on(bool), isOn()
    * Older callers pass {freq, beat, vol} with no mode: beat > 0 then means binaural.
    */
+  function hold(p, t) {                                    // freeze a parameter where it is now, so a new fade starts from there
+    if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
+    else { var v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); }
+  }
   function createTone(ctx, dest) {
     var master = ctx.createGain(); master.gain.value = 0; master.connect(dest);
+    var BREATH_FLOOR = 0.2;                                // the quietest point of a breath, 14 dB under the peak
     var BREATH_HZ = 0.1;                                   // six breaths a minute
     var cfg = { freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5, breathHz: BREATH_HZ }, playing = false, wasOn = false, n = null, built = '';
     var WAVE_GAIN = { sine: 1, triangle: 1.15, square: 0.5, sawtooth: 0.6 };
@@ -663,10 +668,12 @@
         var g = ctx.createGain(); all.push(g);
         o.l = osc(cfg.freq); o.l.connect(g); g.connect(mg, 0, 0); g.connect(mg, 0, 1);
         if (cfg.mode === 'breath') {                      // slow swell: 5 s up, 5 s down
-          // The swell starts from silence and follows a squared raised cosine, so the ear hears an even
-          // rise and fall. A plain sine on the gain sounds like a jump up and a jump down.
-          var bs = ctx.createWaveShaper(), bc = new Float32Array(1025), bi, bx;
-          for (bi = 0; bi < 1025; bi++) { bx = bi / 1024; bc[bi] = bx * bx; }
+          // The ear hears loudness in decibels, so the swell is a raised cosine in decibels, from 14 dB
+          // down up to full and back. It never reaches silence: a low tone that drops under what a phone
+          // speaker can play leaves a dead gap and then seems to jump back in. A plain sine on the gain
+          // rises too fast out of its trough for the same reason.
+          var bs = ctx.createWaveShaper(), bc = new Float32Array(1025), bi;
+          for (bi = 0; bi < 1025; bi++) bc[bi] = Math.pow(BREATH_FLOOR, 1 - bi / 1024);
           bs.curve = bc; g.gain.value = 0;
           o.lfo = ctx.createOscillator(); o.lfo.setPeriodicWave(ctx.createPeriodicWave(new Float32Array([0, -1]), new Float32Array([0, 0])));
           o.lfo.frequency.value = cfg.breathHz; o.lfo.start(); o.lfo.connect(bs); bs.connect(g.gain); all.push(o.lfo, bs);
@@ -683,7 +690,10 @@
     }
     function push() {
       var t = ctx.currentTime;
-      master.gain.setTargetAtTime(playing ? level() : 0, t, wasOn === playing ? 0.1 : playing ? 0.4 : 0.3); wasOn = playing;   // slow fade in and out, quick for the volume slider
+      hold(master.gain, t);
+      if (playing && !wasOn) master.gain.linearRampToValueAtTime(level(), t + 0.9);        // fade in: an even ramp, no lurch at the start
+      else master.gain.setTargetAtTime(playing ? level() : 0, t, playing ? 0.1 : 0.3);    // volume slider, or fade out
+      wasOn = playing;
       if (!playing) return;
       if (!n || built !== cfg.mode + '|' + cfg.wave) { build(); return; }
       if (cfg.mode === 'binaural' || cfg.mode === 'monaural') {

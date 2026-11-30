@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.3 (2026-11-30)
+
+### Fixed
+- Breath tone: 3.2.2 took the swell down to silence, which left a dead gap and made the tone seem to jump back in. The swell is now a raised cosine in decibels between 14 dB down and full, so it never goes silent and rises at an even rate. Checked by rendering the tone offline and measuring the level every 100 ms.
+- Tone fade in is an even 0.9 second ramp instead of a curve that lurches at the start.
+
+### Changed
+- Service worker shell cache is `naad-v8`.
+
 ## 3.2.2 (2026-11-30)
 
 ### Fixed
