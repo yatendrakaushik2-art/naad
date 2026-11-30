@@ -82,14 +82,31 @@ The research finding that shapes it: no scripture gives a frequency in hertz. Th
 | Part | Content |
 | --- | --- |
 | Your Sa | The base note in Hz, typed or picked (C, C#, G#, A) |
+| Practice | Nine one-tap practices. Each starts the drone, pulse, tone, ambience and count its text asks for, and shows the verse and the steps |
 | Pranava | Om drone, and Om with breath: the tone swells and fades 6 times a minute |
 | Seven svaras | Sa Re Ga Ma Pa Dha Ni in just intonation (1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8) |
 | Three Vedic accents | Anudatta, udatta, svarita as heard in common recitation today |
-| What the texts say | 25 cards: Rigveda, Yajurveda, Samaveda and Atharvaveda sources, eight Upanishads, Yoga Sutra, Bhagavad Gita, Valmiki Ramayana, Ramcharitmanas, Hanuman Chalisa, the Shiksha manuals, Natya Shastra, Sangita Ratnakara |
+| What the texts say | 28 cards (each with a Start this practice key): Rigveda, Yajurveda, Samaveda and Atharvaveda sources, eight Upanishads, Yoga Sutra, Bhagavad Gita, Valmiki Ramayana, Ramcharitmanas, Hanuman Chalisa, the Shiksha manuals, Natya Shastra, Sangita Ratnakara, Manusmriti 2.85, the Gayatri, the Bhairav mantras |
 | Research on chanting | 5 cards on mantra recitation, Om chanting and Vedic memorisation |
 | Twenty-two shrutis | A modern reconstruction of Bharata's 22 steps |
 
 Each text card gives the reference, the original line where it is short and certain, a plain meaning, what it tells about sound, and how sure the reading is. Meanings are paraphrases, not word for word translations.
+
+### Practices
+
+| Practice | What plays | Unit counted |
+| --- | --- | --- |
+| Om japa | Breath tone on Sa, swell in, chant on the fade | breath, bowl at 108 |
+| Gayatri japa | Tanpura, a soft bell each mantra | mantra, bowl at 108 |
+| Hanuman Chalisa path | Tanpura, manjira taal: 8 beats to each half line (16 matras), temple ambience | path, tapped |
+| Bhairav mantra japa | Tanpura, bell each mantra; Kaal Bhairav or Batuk Bhairav mantra; night ambience | mantra, bowl at 108 |
+| Ram naam japa | Tanpura, bell each mantra, temple ambience | mantra, bowl at 108 |
+| Gita path | Tanpura, a stroke each pada, brighter on each shloka | shloka |
+| Chakra bija round | Breath tone; Lam to Om, three breaths each | breath, bowl at 18 |
+| Nada listening | Ocean thinning to silence over 10 minutes, 15 minute timer | none |
+| Tanpura drone only | Tanpura on Sa and Pa | tapped |
+
+Every practice has Slow, Normal and Brisk paces. The texts fix no tempo: the paces are set from metre (16 matras a charan, 8 syllables a pada) and ordinary recitation speed. The accompaniment comes from `createChant()` in `sounds.js`: four plucked strings (Pa below, Sa, Sa, low Sa) and a pulse scheduled two seconds ahead so it keeps time on a locked phone.
 
 A fifth tone type, Breath pace, comes from this research: one tone with a 10 second swell, which paces breathing at 6 a minute.
 
@@ -134,7 +151,7 @@ There is no build step and no dependency. `index.html` loads `sounds.js`, then i
 | 5 | Tone tab | Frequency, type, beat, shape, level, timer |
 | 6 | Library tab | Families and presets |
 | 7 | Ambience tab | Groups and tiles |
-| 8 | Shastra tab | Sa, the sounds tuned from it, text and study cards |
+| 8 | Shastra tab | Sa, the sounds tuned from it, practices, text and study cards |
 | 9 | Info sheet | Fills the dialog from `NaadSound.info()` |
 | 10 | Guide, navigation, boot | |
 

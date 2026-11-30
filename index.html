@@ -140,11 +140,21 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .badge.U{color:var(--accent)}
 .sheet .src{font-size:11px;color:var(--muted);margin-top:14px}
 .sheet .key{width:100%;margin-top:18px}
+.sheet .key.go+.key{margin-top:12px}
 
 nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;background:none;padding:13px 0 15px;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-top:3px solid transparent;margin-top:-1px}
 nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
 #toast{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--ink);color:var(--body);padding:10px 14px;border-radius:8px;font-size:13px;max-width:min(88vw,420px);text-align:center;z-index:9}
+/* a practice in progress */
+.now{margin-top:0}
+.now h4{margin:0;font-size:14px;font-weight:600;letter-spacing:.08em}
+.now .basis{font-size:11px;color:var(--muted);margin:2px 0 0}
+.sk{font-family:"Noto Sans Devanagari","Mangal","Kohinoor Devanagari",system-ui,sans-serif;font-size:21px;line-height:1.65;white-space:pre-line;margin:12px 0 4px;text-align:center}
+.now ol{margin:10px 0 0;padding-left:20px;font-size:13px}
+.now li{margin:6px 0}
+.now .seg3{margin-top:6px}
+.count{font-size:18px;letter-spacing:.12em}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -224,6 +234,19 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
       <div class="keys four" style="margin-top:8px" id="saKeys"></div>
       <p class="note">Sa is the note you can hold with ease. Men often sit near C or C#, women near G# or A. Every sound below is tuned from it. Below 150 Hz, use earphones.</p>
 
+      <p class="cap">Practice · one tap starts the sound</p>
+      <div class="card now" id="shNow" hidden>
+        <h4 id="nName"></h4><p class="basis" id="nBasis"></p>
+        <div class="seg3" id="nPick" hidden></div>
+        <p class="sk" id="nSk"></p>
+        <ol id="nSteps"></ol>
+        <div id="nPaceBox"><p class="cap">Pace</p><div class="seg3" id="nPace"><button type="button" data-p="0">Slow</button><button type="button" data-p="1">Normal</button><button type="button" data-p="2">Brisk</button></div></div>
+        <div class="keys two"><button class="key count" type="button" id="nCount">0</button><button class="key go" type="button" id="nStop">Stop</button></div>
+        <div class="keys"><button class="key soft c" type="button" id="nReset">Reset the count</button></div>
+      </div>
+      <div class="list" id="shPrac" style="margin-top:10px"></div>
+      <p class="note">Each practice plays what its text asks for: a drone on your Sa, a pulse at the pace of the verse, a count. Tap the i to read why.</p>
+
       <p class="cap">Pranava</p>
       <div class="list" id="shOm"></div>
       <p class="cap">Seven svaras</p>
@@ -247,7 +270,7 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
       <div class="seg3" id="theme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Day</button><button type="button" data-t="dark">Night</button></div>
       <p class="cap">Sound credits</p>
       <div class="card"><p class="note" style="margin:0">Recordings come from Freesound and SoundBible contributors and from the Moodist open sound set. Each sound names its source under its i button. Noise colours and tones are made in the app.</p></div>
-      <p class="credit">Made with love by Dr. Yatendra · Naad 3.1.0</p>
+      <p class="credit">Made with love by Dr. Yatendra · Naad 3.2.0</p>
     </section>
   </main>
 
@@ -265,6 +288,7 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
     <h3 id="iH3">How to use</h3><p id="iHow"></p>
     <h3 id="iH4">Evidence</h3><p><span class="badge" id="iBadge"></span><span id="iEv"></span></p>
     <p class="src" id="iSrc"></p>
+    <button class="key go" type="button" id="iGo" hidden>Start this practice</button>
     <button class="key" type="button" id="iClose">Close</button>
   </div>
 </dialog>
@@ -334,6 +358,7 @@ var SEG = { a: '5,1 35,1 29,8 11,8', b: '37,4 37,32 34.5,34.5 30.5,30.5 30.5,10.
             g: '8,36 11,32.5 29,32.5 32,36 29,39.5 11,39.5' };
 var DIG = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', ' ': '' };
 function drawDigits(str) {
+  if (P && !playing && P.drone) str = hz(S.sa);           // a drone practice shows its Sa
   var cells = [];
   str.split('').forEach(function (ch) { if (ch === '.') { if (cells.length) cells[cells.length - 1].dp = 1; } else cells.push({ c: ch }); });
   while (cells.length < 5) cells.unshift({ c: ' ' });
@@ -359,6 +384,7 @@ function drawScope() {                                   // two cycles of the ch
 }
 function presetName() {                                  // what the top line of the display calls the current setting
   var best = null, rank = -1;
+  if (P) return P.name;
   if (S.mode === 'breath') return Math.abs(S.freq - S.sa) < 0.006 ? 'Om with breath · Pranava' : 'Breath pace';
   NS.LIBRARY.forEach(function (fam) {
     fam.items.forEach(function (it) {
@@ -374,11 +400,12 @@ function lcd() {
   drawDigits(hz(S.freq)); drawScope();
   $('#lName').textContent = presetName();
   var type = NS.TYPES.filter(function (t) { return t.id === S.mode; })[0].name;
-  $('#lMode').textContent = S.mode === 'pure' ? 'Pure · ' + S.wave : S.mode === 'breath' ? 'Breath 6 a min · ' + S.wave : type + ' ' + hz(S.beat) + ' Hz ' + NS.band(S.beat);
+  $('#lMode').textContent = P && !playing ? (P.drone ? 'Tanpura · ' : '') + (pBpm() ? hz(pBpm()) + ' a min' : 'Sa ' + hz(S.sa) + ' Hz')
+    : S.mode === 'pure' ? 'Pure · ' + S.wave : S.mode === 'breath' ? 'Breath 6 a min · ' + S.wave : type + ' ' + hz(S.beat) + ' Hz ' + NS.band(S.beat);
   var n = ambIds().length;
   $('#lAmb').textContent = ambOn && n ? 'Ambience ' + n : n ? 'Ambience ' + n + ' ready' : 'Ambience off';
   $('#lClock').textContent = endAt ? mmss(endAt - Date.now()) : S.timer ? S.timer + ' min timer' : 'No timer';
-  $('#lcd').classList.toggle('live', playing || ambOn);
+  $('#lcd').classList.toggle('live', playing || ambOn || chantOn);
   $('#play').textContent = playing ? 'Stop tone' : 'Play tone';
   $('#ambKey').textContent = ambOn ? 'Stop amb' : 'Ambience';
 }
@@ -386,11 +413,14 @@ function lcd() {
 /* ---------------------------------------------------------------- 4. AUDIO */
 var ctx = null, lim = null, tone = null, amb = null, keep = null;
 var playing = false, ambOn = false, endAt = 0, tickT = 0;
+var chant = null, chantOn = false, P = null, pCnt = 0, pPick = 0, pPace = 1, fadeT0 = 0;   // the Shastra practice in progress
 function initAudio() {
   if (ctx) return true;
   var AC = window.AudioContext || window.webkitAudioContext; if (!AC || !NS) { toast('This browser cannot play sound.'); return false; }
   try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { ctx = new AC(); }
-  lim = NS.output(ctx); tone = NS.createTone(ctx, lim); amb = NS.create(ctx, lim, 'audio/'); keep = NS.keepAlive();
+  lim = NS.output(ctx); tone = NS.createTone(ctx, lim); chant = NS.createChant(ctx, lim);
+  chant.oncycle = function (n) { if (P && P.auto) { pCnt = n; pracUI(); } };
+  chant.onend = pracDone; amb = NS.create(ctx, lim, 'audio/'); keep = NS.keepAlive();
   amb.onchange = function (id, state) { if (state === 'error') toast('Could not load that sound. Open the app online once, then it works offline.'); ambUI(); };
   return true;
 }
@@ -410,9 +440,9 @@ function wake() {
   media(); return true;
 }
 function rest() {                                        // nothing is playing: let the phone sleep
-  if (playing || ambOn) return;
+  if (playing || ambOn || chantOn) return;
   endAt = 0; clearInterval(tickT); tickT = 0;
-  setTimeout(function () { if (!playing && !ambOn && ctx) { ctx.suspend(); try { keep.pause(); } catch (e) {} } }, 1200);
+  setTimeout(function () { if (!playing && !ambOn && !chantOn && ctx) { ctx.suspend(); try { keep.pause(); } catch (e) {} } }, 1200);
   media();
 }
 function toneOn() { if (!wake()) return; playing = true; applyTone(); ui(); }
@@ -422,23 +452,27 @@ function ambStart() {
   if (!wake()) return; ambOn = true; applyAmb(); ui();
 }
 function ambStop() { ambOn = false; applyAmb(); rest(); ui(); }
-function stopAll() { playing = false; ambOn = false; applyTone(); applyAmb(); rest(); ui(); }
+function stopAll() { playing = false; ambOn = false; pracEnd(); applyTone(); applyAmb(); rest(); ui(); }
 function arm() { endAt = S.timer ? Date.now() + S.timer * 60000 : 0; }
 function tick() {
   if (endAt && Date.now() >= endAt) { stopAll(); toast('Timer finished.'); return; }
-  if (ctx && (playing || ambOn) && ctx.state !== 'running') ctx.resume();
+  if (ctx && (playing || ambOn || chantOn) && ctx.state !== 'running') ctx.resume();
+  if (P && P.fade && ambOn && fadeT0) {                     // Nada listening: the ambience thins to silence
+    var left = 1 - (Date.now() - fadeT0) / (P.fade * 60000);
+    ambIds().forEach(function (id) { amb.set(id, Math.max(0.0001, S.nvol * Math.max(0, left))); });
+  }
   $('#lClock').textContent = endAt ? mmss(endAt - Date.now()) : S.timer ? S.timer + ' min timer' : 'No timer';
 }
 function media() {
   if (!('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({ title: hz(S.freq) + ' Hz ' + presetName(), artist: 'Naad' });
-    navigator.mediaSession.playbackState = playing || ambOn ? 'playing' : 'paused';
+    navigator.mediaSession.playbackState = playing || ambOn || chantOn ? 'playing' : 'paused';
     navigator.mediaSession.setActionHandler('pause', stopAll);
     navigator.mediaSession.setActionHandler('play', function () { if (ambIds().length) ambStart(); else toneOn(); });
   } catch (e) {}
 }
-document.addEventListener('visibilitychange', function () { if (!document.hidden && ctx && (playing || ambOn)) ctx.resume(); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden && ctx && (playing || ambOn || chantOn)) ctx.resume(); });
 $('#play').onclick = function () { if (playing) toneOff(); else toneOn(); };
 $('#ambKey').onclick = function () { if (ambOn) ambStop(); else ambStart(); };
 
@@ -591,7 +625,7 @@ function shPlay(f, mode) { S.freq = clamp(f, 1, 20000); S.mode = mode || 'pure';
 function setSa(f) {
   var m = shMatch(S.sa); S.sa = r2(clamp(f, 40, 1000));
   if (m && S.view === 'shastra') S.freq = shFreq(m.a, m.b);                   // keep the same svara sounding at the new Sa
-  save(); applyTone(); ui();
+  save(); applyTone(); if (P && chant) pracApply(); ui();
 }
 function shTile(box, small, big, a, b, mode, onInfo) {
   var p = pair(small || ' ', big, function () { shPlay(shFreq(a, b), mode); }, onInfo, big);
@@ -615,6 +649,7 @@ function buildShastra() {
 }
 function shastraUI() {
   if ($('#v-shastra').hidden) return;
+  pracUI();
   if (document.activeElement !== $('#saType')) $('#saType').value = hz(S.sa);
   Array.prototype.forEach.call($('#saKeys').children, function (k) { k.setAttribute('aria-pressed', Math.abs(S.sa - (+k.dataset.sa)) < 0.006); });
   Array.prototype.forEach.call($('#v-shastra').querySelectorAll('.key[data-a]'), function (k) {
@@ -622,6 +657,82 @@ function shastraUI() {
     k.querySelector('small').textContent = (k.dataset.lab ? k.dataset.lab + ' · ' : '') + hz(f) + ' Hz';
     k.setAttribute('aria-pressed', Math.abs(S.freq - f) < 0.006 && (breath ? S.mode === 'breath' : S.mode !== 'breath'));
   });
+}
+
+
+/* -------- Practices: one tap starts the drone, pulse, tone, ambience and count that a text asks for */
+function pFind(id) { return NS.SHASTRA.practice.filter(function (x) { return x.id === id; })[0]; }
+function pBpm() { return !P ? 0 : (P.skPace ? P.skPace[pPick] : P.pace)[pPace]; }
+function pracEnd() {                                      // silence the practice parts, keep nothing running
+  if (!P) return;
+  if (chant) chant.on(false); chantOn = false; fadeT0 = 0;
+  if (P.tone && tone) tone.set({ breathHz: 0.1 });
+  if (P.timer) { S.timer = 0; endAt = 0; }
+  P = null; save();
+}
+function pracApply() {                                    // push the current practice settings to the engines
+  var bpm = pBpm();
+  if (P.tone) tone.set({ breathHz: bpm / 60 });
+  chant.set({ sa: S.sa, drone: P.drone, droneVol: Math.max(0.3, S.vol), bpm: P.tone && !P.auto ? 0 : bpm, cycle: P.cycle,
+              tick: P.tick, tickVol: Math.max(0.35, S.vol), target: P.auto ? P.target : 0 });
+}
+function pracStart(id) {
+  var x = pFind(id); if (!x) return;
+  if (P && P.id === id) { stopAll(); return; }            // tapping the running practice stops it
+  playing = false; ambOn = false; pracEnd(); applyTone(); applyAmb();
+  if (!wake()) return;
+  P = x; pCnt = 0; pPace = 1; pPick = 0;
+  if (P.tone) { S.freq = shFreq(P.tone.a, P.tone.b); S.mode = P.tone.mode; S.wave = P.tone.wave; playing = true; }
+  if (P.amb) { S.amb = {}; Object.keys(P.amb).forEach(function (k) { S.amb[k] = 1; S.nvol = P.amb[k]; }); ambOn = true; }
+  if (P.timer) { S.timer = P.timer; arm(); }
+  fadeT0 = P.fade ? Date.now() : 0;
+  save(); applyTone(); applyAmb();
+  chant.reset(0); pracApply();
+  chantOn = !!(P.drone || pBpm()); chant.on(chantOn);
+  ui(); $('#shNow').scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function pracDone() {                                     // the target count is reached: the bowl has rung
+  if (!P) return;
+  toast(P.target + ' ' + P.unit + 's complete. Sit quietly for a minute.');
+  if (P.tone) { playing = false; applyTone(); }
+  if (!P.drone) { chant.on(false); chantOn = false; }
+  pracUI(); rest(); ui();
+}
+function buildPractice() {
+  NS.SHASTRA.practice.forEach(function (x) {
+    var p = pair(x.sub, x.name, function () { pracStart(x.id); }, function () { showInfo('practice', x.id); }, x.name);
+    p.k.dataset.prac = x.id; $('#shPrac').appendChild(p);
+  });
+  Array.prototype.forEach.call($('#nPace').children, function (b) {
+    b.onclick = function () { pPace = +b.dataset.p; if (P) { pracApply(); ui(); } };
+  });
+  $('#nStop').onclick = stopAll;
+  $('#nCount').onclick = function () { if (P && !P.auto) { pCnt++; pracUI(); } };
+  $('#nReset').onclick = function () { if (!P) return; pCnt = 0; chant.reset(0); if (P.tone && !playing) { playing = true; applyTone(); } if (!chantOn && pBpm()) { chantOn = true; chant.on(true); } pracUI(); ui(); };
+}
+function pracUI() {
+  Array.prototype.forEach.call($('#shPrac').querySelectorAll('[data-prac]'), function (k) { k.setAttribute('aria-pressed', !!P && k.dataset.prac === P.id); });
+  $('#shNow').hidden = !P; if (!P) return;
+  $('#nName').textContent = P.name; $('#nBasis').textContent = P.basis;
+  var pick = $('#nPick'); pick.hidden = !P.skName;
+  if (P.skName && pick.dataset.for !== P.id) {
+    pick.innerHTML = ''; pick.dataset.for = P.id; pick.style.gridTemplateColumns = 'repeat(' + P.skName.length + ',1fr)';
+    P.skName.forEach(function (n, i) { var b = el('button', null, n); b.type = 'button'; b.onclick = function () { pPick = i; pracApply(); ui(); }; pick.appendChild(b); });
+  }
+  if (P.skName) Array.prototype.forEach.call(pick.children, function (b, i) { b.setAttribute('aria-pressed', i === pPick); });
+  var sk = P.seq ? P.seq[Math.min(P.seq.length - 1, Math.floor(Math.max(0, pCnt - 1) / P.per))] : (P.sk[pPick] || P.sk[0] || '');
+  $('#nSk').textContent = sk; $('#nSk').hidden = !sk;
+  if ($('#nSteps').dataset.for !== P.id) {
+    $('#nSteps').innerHTML = ''; $('#nSteps').dataset.for = P.id;
+    P.steps.forEach(function (t) { $('#nSteps').appendChild(el('li', null, t)); });
+  }
+  $('#nPaceBox').hidden = !pBpm();
+  Array.prototype.forEach.call($('#nPace').children, function (b) { b.setAttribute('aria-pressed', +b.dataset.p === pPace); });
+  var c = $('#nCount');
+  c.hidden = !P.unit;
+  c.textContent = P.target ? pCnt + ' / ' + P.target : pCnt + ' ' + P.unit + (pCnt === 1 ? '' : 's');
+  c.title = P.auto ? 'Counted for you' : 'Tap after each ' + P.unit;
+  if (!P.auto) c.textContent = '+1 · ' + pCnt;
 }
 
 /* ---------------------------------------------------------------- 9. INFO SHEET */
@@ -632,6 +743,8 @@ function showInfo(kind, id) {
   $('#iTitle').textContent = x.title; $('#iWhat').textContent = x.what; $('#iUse').textContent = x.use; $('#iHow').textContent = x.how;
   $('#iBadge').textContent = WORD[x.ev[0]]; $('#iBadge').className = 'badge ' + x.ev[0]; $('#iEv').textContent = x.ev[1];
   $('#iSrc').textContent = x.credit || 'Not a treatment. A study and rest aid.';
+  $('#iGo').hidden = !x.practice;
+  $('#iGo').onclick = function () { $('#iClose').onclick(); if (S.view !== 'shastra') go('shastra'); pracStart(x.practice); };
   var d = $('#info'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
   d.querySelector('.sheet').scrollTop = 0;
 }
@@ -660,7 +773,7 @@ function go(v) {
 Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { go(b.dataset.v); }; });
 function ui() { lcd(); toneUI(); libUI(); ambUI(); shastraUI(); if (playing || ambOn) media(); }
 
-buildTone(); buildLib(); buildAmb(); buildShastra(); buildGuide(); theme();
+buildTone(); buildLib(); buildAmb(); buildShastra(); buildPractice(); buildGuide(); theme();
 go(VIEWS.indexOf(S.view) >= 0 ? S.view : 'tone');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>

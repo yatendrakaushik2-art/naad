@@ -198,7 +198,7 @@
   /* The text behind every "i" button. kind: 'amb' | 'type' | 'shape' | family id. */
   function info(kind, id) {
     var x, fam, it, b;
-    if (kind === 'om' || kind === 'svara' || kind === 'accent' || kind === 'shruti' || kind === 'text' || kind === 'study') return shInfo(kind, id);
+    if (kind === 'practice' || kind === 'om' || kind === 'svara' || kind === 'accent' || kind === 'shruti' || kind === 'text' || kind === 'study') return shInfo(kind, id);
     if (kind === 'amb') {
       x = SCENES.filter(function (s) { return s.id === id; })[0]; if (!x) return null;
       return { title: x.name, what: x.what, use: x.use, how: x.noise ? HOW.noise : HOW.amb, ev: EV[x.ev], credit: x.credit };
@@ -243,6 +243,87 @@
   var TEXT_OK = 'The text says this.';
 
   var SHASTRA = {
+    /*
+     * Practices: one tap starts everything a text asks for, and the sheet says what to do.
+     *   tone     null, or the tone to play: ratio a/b above Sa, a mode and a wave
+     *   drone    tanpura on Sa and Pa
+     *   bpm, cycle, tick   the pulse. One cycle is one unit of recitation (unit).
+     *   pace     beats a minute at Slow, Normal, Brisk
+     *   auto     the app counts each cycle. Otherwise the reciter taps the counter.
+     *   target   cycles before the closing bowl. 0 = no end.
+     *   seq/per  a list of syllables, each held for per cycles
+     *   amb      ambience to mix in, id: level. fade: the ambience thins to silence over fade minutes.
+     */
+    practice: [
+      { id: 'om', name: 'Om japa', sub: 'Breath tone · 108', basis: 'Mandukya, Prashna 5, Gita 8.13, Yoga Sutra 1.28',
+        sk: ['ॐ'], tone: { a: 1, b: 1, mode: 'breath', wave: 'triangle' }, drone: false, tick: 'none', pace: [5, 6, 7.5], cycle: 1, auto: true, target: 108, unit: 'breath', timer: 0,
+        steps: ['Sit straight. Tap Start. The tone swells for 5 seconds and fades for 5.',
+                'As it swells, breathe in through the nose.',
+                'As it fades, chant one Om on the out breath: A from the open mouth, U as the lips round, a long M with the lips closed. Feel the M hum in the head and chest.',
+                'Keep all three measures, as Prashna Upanishad 5 asks, and rest a moment in the silence at the end, the fourth of the Mandukya.',
+                'The app counts each breath and rings a bowl at 108.',
+                'Chant aloud. The research effect is from chanting aloud, not from listening.'] },
+      { id: 'gayatri', name: 'Gayatri japa', sub: 'Tanpura · bell per mantra · 108', basis: 'Rigveda 3.62.10, Gita 10.35',
+        sk: ['ॐ भूर्भुवः स्वः।\nतत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि।\nधियो यो नः प्रचोदयात्॥'],
+        tone: null, drone: true, tick: 'bell', pace: [4, 5, 6.5], cycle: 1, auto: true, target: 108, unit: 'mantra', timer: 0,
+        steps: ['Tap Start. Hum with the tanpura until your voice settles on Sa.',
+                'One full mantra to each soft bell. The bell is the start of the next mantra.',
+                'Three padas of eight syllables. Take a short breath after each pada if you need to.',
+                'For Vedic recitation use the three tones on this page: anudatta low, udatta middle, svarita a step up.',
+                'The app counts and a bowl rings at 108. Then sit quietly for a minute.'] },
+      { id: 'chalisa', name: 'Hanuman Chalisa path', sub: 'Tanpura · manjira taal', basis: 'Hanuman Chalisa, Kishkindha Kanda 3.28 to 3.33, Paniniya Shiksha',
+        sk: ['श्रीगुरु चरन सरोज रज, निज मनु मुकुरु सुधारि।\nबरनउँ रघुबर बिमल जसु, जो दायकु फल चारि॥'],
+        tone: null, drone: true, tick: 'taal', pace: [60, 76, 96], cycle: 8, auto: false, target: 0, unit: 'path', timer: 0, amb: { temple: 0.3 },
+        steps: ['Tap Start. The tanpura gives your Sa. Hum until there is no wobble against it, then begin the first doha.',
+                'Each half line (one charan, 16 matras) gets 8 beats: two matras a beat. The bright manjira stroke starts each half line, the wood strokes keep the walk.',
+                'Take your breath at the ॥ at the end of each full line, inside the last beat.',
+                'Keep the voice in the middle register, from the chest and throat, not too fast and not too slow. This is how Rama describes Hanuman\'s own speech.',
+                'If the pace feels rushed or slow, change it below. A whole path at Normal takes about ten minutes.',
+                'Tap the counter after each full path. The Chalisa itself speaks of reciting it a hundred times: जो सत बार पाठ कर कोई।'] },
+      { id: 'bhairav', name: 'Bhairav mantra japa', sub: 'Low tanpura · bell per mantra · 108', basis: 'Bhairav worship tradition, Manusmriti 2.85, Paniniya Shiksha',
+        sk: ['ॐ कालभैरवाय नमः', 'ॐ ह्रीं बटुकाय आपदुद्धारणाय कुरु कुरु बटुकाय ह्रीं'], skName: ['Kaal Bhairav', 'Batuk Bhairav'], skPace: [[12, 15, 20], [6.5, 8.5, 11]],
+        tone: null, drone: true, tick: 'bell', pace: [12, 15, 20], cycle: 1, auto: true, target: 108, unit: 'mantra', timer: 0, amb: { night: 0.22 },
+        steps: ['Pick the mantra you were given or the one you use. Tap Start.',
+                'Set your Sa low enough that the mantra sits easily in the chest. The low register (mandra) is the one the Paniniya Shiksha places in the chest.',
+                'One mantra to each soft bell. Change the pace below until it fits your breath. The short mantra is about 4 seconds, the Batuk mantra about 7.',
+                'Say it aloud, or move the lips with almost no sound (upanshu), or only in the mind. Manusmriti 2.85 ranks the whispered japa above the loud one, and the silent one above both.',
+                'Hold the meaning as you repeat (Yoga Sutra 1.28). The app counts and rings a bowl at 108.',
+                'A crickets night ambience is mixed in softly. Clear it from the Ambience key if you want silence.'] },
+      { id: 'ram', name: 'Ram naam japa', sub: 'Tanpura · bell per mantra · 108', basis: 'Ramcharitmanas Bal Kanda doha 21, Gita 10.25',
+        sk: ['श्री राम जय राम जय जय राम'], tone: null, drone: true, tick: 'bell', pace: [10, 12, 15], cycle: 1, auto: true, target: 108, unit: 'mantra', timer: 0, amb: { temple: 0.25 },
+        steps: ['Tap Start and hum to the tanpura until you are on Sa.',
+                'One mantra to each bell. Let it sit on the tongue, as Tulsidas says: the lamp of the Name at the doorstep of the tongue.',
+                'Even, unhurried, the same each time. Japa is the offering the Gita names as Krishna himself (10.25).',
+                'The app counts and rings a bowl at 108.'] },
+      { id: 'gita', name: 'Gita path', sub: 'Tanpura · a stroke per pada', basis: 'Bhagavad Gita 17.15, anushtubh metre',
+        sk: ['धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः।\nमामकाः पाण्डवाश्चैव किमकुर्वत सञ्जय॥'],
+        tone: null, drone: true, tick: 'taal', pace: [16, 20, 26], cycle: 4, auto: true, target: 0, unit: 'shloka', timer: 0,
+        steps: ['Open your Gita at the chapter you are reading. Tap Start.',
+                'Most verses are anushtubh: four padas of eight syllables. One pada to each stroke. The bright stroke starts each shloka.',
+                'Breathe after the second pada, at the half verse.',
+                'Longer trishtubh verses (eleven syllables a pada, as in chapter 11) need the Slow pace.',
+                'The app counts shlokas. Daily recitation (svadhyaya) is itself named a tapas of speech in 17.15.'] },
+      { id: 'bija', name: 'Chakra bija round', sub: 'Breath tone · 3 breaths each', basis: 'Shat Chakra Nirupana',
+        sk: ['लं'], seq: ['लं · Lam · Muladhara', 'वं · Vam · Svadhishthana', 'रं · Ram · Manipura', 'यं · Yam · Anahata', 'हं · Ham · Vishuddha', 'ॐ · Om · Ajna'], per: 3,
+        tone: { a: 1, b: 1, mode: 'breath', wave: 'triangle' }, drone: false, tick: 'none', pace: [5, 6, 7.5], cycle: 1, auto: true, target: 18, unit: 'breath', timer: 0,
+        steps: ['Tap Start. Breathe in as the tone swells, chant the syllable as it fades.',
+                'The syllable to chant is shown above. Each one gets three breaths, from Lam at the base to Om between the brows.',
+                'End the M of each syllable with closed lips so it hums.',
+                'One round is 18 breaths, about three minutes. A bowl rings at the end.',
+                'The text gives syllables, not frequencies. The hertz tables for chakras are modern.'] },
+      { id: 'nada', name: 'Nada listening', sub: 'Ocean fading to silence · 15 min', basis: 'Nada Bindu Upanishad 31 to 41, Maitri Upanishad 6.22, Hatha Yoga Pradipika 4',
+        sk: [], tone: null, drone: false, tick: 'none', pace: [0, 0, 0], cycle: 1, auto: false, target: 0, unit: '', timer: 15, amb: { ocean: 0.5 }, fade: 10,
+        steps: ['Sit still and tap Start. You hear the ocean, the first of the inner sounds the Nada Bindu names.',
+                'Close the ears with the thumbs, as the Maitri Upanishad says, and the eyes with the fingers if you like.',
+                'Listen inside, in the right ear. Let the outer ocean lead you to the sound inside.',
+                'The ocean thins to silence over 10 minutes. Keep listening. The text says the inner sound becomes finer: bell, flute, vina, bees.',
+                'The timer ends the session at 15 minutes.'] },
+      { id: 'drone', name: 'Tanpura drone only', sub: 'For any stotra or mantra', basis: 'Naradiya Shiksha, Sangita Ratnakara',
+        sk: [], tone: null, drone: true, tick: 'none', pace: [0, 0, 0], cycle: 1, auto: false, target: 0, unit: 'path', timer: 0,
+        steps: ['A plain tanpura on your Sa and Pa, nothing else.',
+                'Use it for any aarti, stotra or mantra of your own. Tap the counter yourself if you are counting.',
+                'Set your Sa below so the drone fits your voice.'] }
+    ],
     note: 'No scripture gives a frequency in hertz. The texts speak of Om, of pitch as low, middle and high, of length counted in matras, of metre, and of repetition. So the sounds here are tuned from your own Sa, the way the tradition does it. Numbers sold as the Vedic frequency (432 Hz, 136.1 Hz, 7.83 Hz) are modern. Certain.',
     sa: [[130.81, 'C'], [138.59, 'C#'], [207.65, 'G#'], [220, 'A']],
     om: [
@@ -352,6 +433,19 @@
         mean: 'Illness ends and every pain goes for one who keeps repeating the name of brave Hanuman. Elsewhere it promises freedom to one who recites it a hundred times.',
         sound: 'Two dohas, forty chaupais, one closing doha. Each chaupai line has 16 matras, so it is chanted on an even four beat pulse. The text asks for steady repetition. It names no pitch and no frequency.',
         ev: ['C', TEXT_OK + ' Whether recitation changes health has almost no trial evidence.'] },
+      { id: 'gayatri', ref: 'Rigveda 3.62.10', title: 'The Gayatri mantra', practice: 'gayatri',
+        sk: 'तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि।\nधियो यो नः प्रचोदयात्॥',
+        mean: 'We meditate on the radiance of Savitr, most worthy. May he move our minds. Om and the three vyahritis (bhur bhuvah svah) are placed before it in recitation.',
+        sound: 'Three padas of eight syllables, 24 in all, the metre the Gita names in 10.35. Recited on the three Vedic accents.', ev: ['C', TEXT_OK + ' Adding Om and the vyahritis is from later ritual texts.'] },
+      { id: 'manu', ref: 'Manusmriti 2.85', title: 'Loud, whispered and silent japa', practice: 'bhairav',
+        sk: 'विधियज्ञाज्जपयज्ञो विशिष्टो दशभिर्गुणैः।\nउपांशुः स्याच्छतगुणः साहस्रो मानसः स्मृतः॥',
+        mean: 'The offering of japa is ten times greater than the ritual offering. Whispered japa is a hundred times greater, and japa in the mind a thousand times.',
+        sound: 'Three ways to sound a mantra: aloud, with the lips barely moving, and silently. The quieter the sound, the higher it is ranked.', ev: ['C', TEXT_OK] },
+      { id: 'bhairav', ref: 'Bhairav mantras, tantric tradition', title: 'Kaal Bhairav and Batuk Bhairav', practice: 'bhairav',
+        sk: 'ॐ कालभैरवाय नमः\nॐ ह्रीं बटुकाय आपदुद्धारणाय कुरु कुरु बटुकाय ह्रीं',
+        mean: 'The first is a name mantra: Om, salutation to Kaal Bhairav. The second is the Batuk Bhairav mantra for rescue from trouble (apad uddharana), recited with the Batuk Bhairav stotra.',
+        sound: 'No Bhairav text gives a pitch or a frequency. They ask for a set count of japa, often 108 on a mala, with attention. Hrim is a seed syllable that ends in a humming M.',
+        ev: ['U', 'The mantras are in wide use. Printed stotra books credit the Batuk mantra to the Rudrayamala Tantra; I could not check that against a critical edition. The count of 108 is tradition.'] },
       { id: 'panini', ref: 'Paniniya Shiksha 6 to 10', title: 'How the voice is made',
         mean: 'The self gathers a meaning with the intellect and moves the mind to speak. The mind strikes the fire of the body, and the fire drives the breath. Breath moving in the chest gives the low tone (mandra), in the throat the middle tone, in the head the high tone (tara).',
         sound: 'Three registers from three places in the body. This is why chanting is taught as low, middle and high, and why the same teaching appears in the Ramayana verse above.', ev: ['C', TEXT_OK] },
@@ -393,9 +487,20 @@
     ]
   };
 
+  var PRACTICE_OF = { rv: 'nada', vak: 'drone', tait: 'gayatri', isha: 'om', chand: 'om', saman: 'drone', mand: 'om', prashna: 'om', mund: 'om', katha: 'om',
+    maitri: 'nada', nada: 'nada', yoga: 'om', bg7: 'om', bg8: 'om', bg10: 'gayatri', bg17: 'gita', ram: 'chalisa', manas: 'ram', chalisa: 'chalisa',
+    panini: 'bhairav', ratna: 'nada', hatha: 'nada', chakra: 'bija', six: 'om', fmri: 'om', hrv: 'om', pandit: 'gita', hc: 'chalisa' };
+  SHASTRA.texts.concat(SHASTRA.studies).forEach(function (t) { if (!t.practice && PRACTICE_OF[t.id]) t.practice = PRACTICE_OF[t.id]; });
+
   function shFind(list, id) { return list.filter(function (x) { return (x.id || x[0]) == id; })[0]; }
   function shInfo(kind, id) {
     var x, t;
+    if (kind === 'practice') {
+      x = shFind(SHASTRA.practice, id); if (!x) return null;
+      return { title: x.name, what: x.basis + (x.sk.length ? '\n' + x.sk.join('\n\n') : ''), use: x.sub, how: x.steps.join('\n'),
+               ev: ['L', 'The practice follows the texts named above. The pace, the pulse and the drone are an aid the texts do not prescribe: they ask for steady, attentive repetition and give no frequency.'],
+               heads: ['From the texts', 'What plays', 'What to do', 'How sure'], credit: 'Not a treatment. A practice aid.', practice: x.id };
+    }
     if (kind === 'om') { x = shFind(SHASTRA.om, id); return x && { title: x.name, what: x.what, use: x.use, how: x.how, ev: x.ev }; }
     if (kind === 'svara') {
       x = shFind(SHASTRA.svara, id); if (!x) return null;
@@ -416,7 +521,7 @@
       t = shFind(kind === 'text' ? SHASTRA.texts : SHASTRA.studies, id); if (!t) return null;
       return { title: t.title, what: t.ref + (t.sk ? '\n' + t.sk : ''), use: t.mean, how: t.sound, ev: t.ev,
                heads: kind === 'text' ? ['Source', 'Meaning', 'What it tells about sound', 'How sure'] : ['Study', 'Finding', 'How to use it', 'Evidence'],
-               credit: kind === 'text' ? 'Meanings are plain paraphrases, not word for word translations.' : 'Not a treatment. A study and rest aid.' };
+               credit: kind === 'text' ? 'Meanings are plain paraphrases, not word for word translations.' : 'Not a treatment. A study and rest aid.', practice: t.practice };
     }
     return null;
   }
@@ -525,15 +630,15 @@
 
   /*
    * createTone(ctx, dest) -> tone
-   *   set({freq, mode, beat, wave, vol})   mode: pure | binaural | monaural | isochronic | breath
+   *   set({freq, mode, beat, wave, vol, breathHz})   mode: pure | binaural | monaural | isochronic | breath
    *                                        wave: sine | triangle | square | sawtooth
    *   on(bool), isOn()
    * Older callers pass {freq, beat, vol} with no mode: beat > 0 then means binaural.
    */
   function createTone(ctx, dest) {
     var master = ctx.createGain(); master.gain.value = 0; master.connect(dest);
-    var cfg = { freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5 }, playing = false, n = null, built = '';
     var BREATH_HZ = 0.1;                                   // six breaths a minute
+    var cfg = { freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5, breathHz: BREATH_HZ }, playing = false, n = null, built = '';
     var WAVE_GAIN = { sine: 1, triangle: 1.15, square: 0.5, sawtooth: 0.6 };
     function ear(f) { return f < 60 ? 2.2 : f < 120 ? 1.7 : f < 250 ? 1.3 : f < 1200 ? 1 : f < 3000 ? 0.75 : 0.5; }   // rough equal loudness
     function level() { return cfg.vol * cfg.vol * 0.42 * ear(cfg.freq) * (WAVE_GAIN[cfg.wave] || 1); }
@@ -559,7 +664,7 @@
         o.l = osc(cfg.freq); o.l.connect(g); g.connect(mg, 0, 0); g.connect(mg, 0, 1);
         if (cfg.mode === 'breath') {                      // slow swell: 5 s up, 5 s down
           var dep = ctx.createGain(); dep.gain.value = 0.45; g.gain.value = 0.55;
-          o.lfo = osc(BREATH_HZ, 'sine'); o.lfo.connect(dep); dep.connect(g.gain); all.push(dep);
+          o.lfo = osc(cfg.breathHz, 'sine'); o.lfo.connect(dep); dep.connect(g.gain); all.push(dep);
         }
         if (cfg.mode === 'isochronic') {                  // gate the tone with a soft-edged pulse so it does not click
           var sh = ctx.createWaveShaper(), c = new Float32Array(257), i;
@@ -580,7 +685,7 @@
         n.o.l.frequency.setTargetAtTime(left(), t, 0.03); n.o.r.frequency.setTargetAtTime(right(), t, 0.03);
       } else {
         n.o.l.frequency.setTargetAtTime(cfg.freq, t, 0.03);
-        if (n.o.lfo) n.o.lfo.frequency.setTargetAtTime(cfg.mode === 'breath' ? BREATH_HZ : cfg.beat, t, 0.03);
+        if (n.o.lfo) n.o.lfo.frequency.setTargetAtTime(cfg.mode === 'breath' ? cfg.breathHz : cfg.beat, t, 0.03);
       }
     }
     return {
@@ -590,6 +695,7 @@
         if (c.wave && WAVE_GAIN[c.wave]) cfg.wave = c.wave;
         if (c.mode) cfg.mode = c.mode; else if (c.beat !== undefined) cfg.mode = c.beat > 0 ? 'binaural' : 'pure';
         if (c.beat > 0) cfg.beat = c.beat;
+        if (c.breathHz > 0) cfg.breathHz = c.breathHz;          // breath pace, set by a practice; 0.1 = 6 a minute
         push();
       },
       on: function (b) {
@@ -598,6 +704,115 @@
       },
       isOn: function () { return playing; }
     };
+  }
+
+  /* ------------------------------------------------------------------ 5b. CHANT ACCOMPANIMENT */
+
+  /*
+   * createChant(ctx, dest) -> chant
+   *   The sound that goes under a recitation: a tanpura style drone on Sa and Pa, and a pulse.
+   *   set({sa, drone, droneVol, bpm, cycle, tick, tickVol, target})
+   *     drone     true: four plucked strings, Pa below, Sa, Sa, low Sa, round and round
+   *     bpm       pulse beats a minute; 0 = no pulse
+   *     cycle     beats in one cycle. Beat 1 of a cycle is the sam, a brighter stroke.
+   *               One cycle is one unit of the practice: a half line, a shloka, one mantra.
+   *     tick      'taal' (manjira on sam, wood between) | 'bell' (a soft ting each cycle) | 'none' (silent, still counts)
+   *     target    cycles to count before the closing bell. 0 = keep going.
+   *   on(bool), count(), reset(n)
+   *   oncycle(n)  called as each cycle begins, in time with the sound. onend() when the target is reached.
+   * The pulse is scheduled two seconds ahead, so it keeps time when a phone throttles a hidden tab.
+   */
+  function createChant(ctx, dest) {
+    var master = ctx.createGain(); master.gain.value = 0; master.connect(dest);
+    var cfg = { sa: 138.59, drone: true, droneVol: 0.5, bpm: 0, cycle: 1, tick: 'bell', tickVol: 0.5, target: 0 };
+    var on = false, timer = 0, nextPluck = 0, pluckI = 0, nextBeat = 0, beatI = 0, cycles = 0, ended = false, epoch = 0, api;
+    var AHEAD = 2.0, PLUCK_GAP = 1.15;
+    var STRINGS = [0.75, 1, 1, 0.5];                        // Pa below Sa, Sa, Sa, Sa an octave down
+    var noise = (function () {
+      var n = Math.floor(ctx.sampleRate * 0.3), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      return b;
+    })();
+    function env(g, t, peak, a, dec) {
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
+    }
+    function pluck(t, f) {                                  // a bright buzzing string that mellows as it rings, like a jawari bridge
+      var g = ctx.createGain(), lp = ctx.createBiquadFilter(), a = ctx.createOscillator(), b = ctx.createOscillator(), end = t + 5;
+      a.type = b.type = 'sawtooth'; a.frequency.value = f; b.frequency.value = f * 1.0016;
+      lp.type = 'lowpass'; lp.Q.value = 2.5;
+      lp.frequency.setValueAtTime(Math.min(4200, f * 22), t); lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 3), t + 3.5);
+      env(g, t, 0.5 * cfg.droneVol * cfg.droneVol * (f < 90 ? 1.5 : 1), 0.012, 4.6);
+      a.connect(lp); b.connect(lp); lp.connect(g); g.connect(master);
+      a.start(t); b.start(t); a.stop(end); b.stop(end);
+      setTimeout(function () { try { g.disconnect(); } catch (e) {} }, (end - ctx.currentTime) * 1000 + 300);
+    }
+    function ping(t, f, peak, dec) {                        // one metal partial
+      var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; env(g, t, peak, 0.004, dec);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + dec + 0.1);
+    }
+    function hiss(t, peak, dec, hp) {
+      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise; f.type = 'highpass'; f.frequency.value = hp; env(g, t, peak, 0.002, dec);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dec + 0.05);
+    }
+    function stroke(t, sam) {
+      var v = cfg.tickVol * cfg.tickVol;
+      if (cfg.tick === 'taal') {
+        if (sam) { ping(t, 2793, 0.25 * v, 0.9); ping(t, 4186, 0.14 * v, 0.6); hiss(t, 0.12 * v, 0.25, 6000); }   // manjira
+        else { ping(t, 820, 0.35 * v, 0.06); hiss(t, 0.06 * v, 0.03, 2500); }                                       // wood block
+      } else if (cfg.tick === 'bell' && sam) {
+        var f = cfg.sa * 8; while (f > 2400) f /= 2;
+        ping(t, f, 0.22 * v, 1.6); ping(t, f * 2.76, 0.08 * v, 0.8);
+      }
+    }
+    function endBell(t) {                                   // a singing bowl tuned to Sa
+      var f = cfg.sa * 2; while (f < 260) f *= 2;
+      ping(t, f, 0.3, 7); ping(t, f * 2.71, 0.11, 4.5); ping(t, f * 5.15, 0.05, 2.5);
+    }
+    function later(t, fn) { setTimeout(fn, Math.max(0, (t - ctx.currentTime) * 1000)); }
+    function run() {
+      if (!on) return;
+      var horizon = ctx.currentTime + AHEAD;
+      if (cfg.drone) {
+        if (nextPluck < ctx.currentTime) nextPluck = ctx.currentTime + 0.05;
+        while (nextPluck < horizon) { pluck(nextPluck, cfg.sa * STRINGS[pluckI % 4]); pluckI++; nextPluck += PLUCK_GAP * (pluckI % 4 ? 1 : 1.5); }
+      }
+      if (cfg.bpm > 0 && !ended) {
+        if (nextBeat < ctx.currentTime) nextBeat = ctx.currentTime + 0.1;
+        while (nextBeat < horizon && !ended) {
+          var sam = beatI % cfg.cycle === 0, t = nextBeat;
+          if (sam) {
+            if (cfg.target && cycles >= cfg.target) {
+              ended = true; endBell(t);
+              (function (ep) { later(t, function () { if (on && ep === epoch && api.onend) try { api.onend(); } catch (e) {} }); })(epoch);
+              break;
+            }
+            cycles++;
+            (function (n, ep) { later(t, function () { if (on && ep === epoch && api.oncycle) try { api.oncycle(n); } catch (e) {} }); })(cycles, epoch);
+          }
+          stroke(t, sam); beatI++; nextBeat += 60 / cfg.bpm;
+        }
+      }
+    }
+    function lvl() { master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? 0.05 : 0.15); }
+    api = {
+      oncycle: null, onend: null,
+      set: function (c) {
+        var restart = (c.bpm !== undefined && c.bpm !== cfg.bpm) || (c.cycle !== undefined && c.cycle !== cfg.cycle);
+        Object.keys(c).forEach(function (k) { if (c[k] !== undefined) cfg[k] = c[k]; });
+        if (cfg.cycle < 1) cfg.cycle = 1;
+        if (restart) beatI = 0;                           // the next stroke is a sam; strokes already scheduled still play
+      },
+      on: function (b) {
+        if (b === on) return; on = !!b; lvl();
+        clearInterval(timer); timer = 0;
+        if (on) { nextPluck = nextBeat = 0; beatI = 0; run(); timer = setInterval(run, 250); }
+      },
+      isOn: function () { return on; },
+      count: function () { return cycles; },
+      reset: function (n) { cycles = n || 0; ended = false; beatI = 0; epoch++; }
+    };
+    return api;
   }
 
   /* ------------------------------------------------------------------ 6. OUTPUT AND KEEP-ALIVE */
@@ -627,6 +842,6 @@
     // two short lists kept for older callers
     SOLF: [[136.1, 'Om']].concat(solf.slice(0, 4), [[432, 'Calm tuning']], solf.slice(4)),
     WAVES: [[2, 'Delta', 'Deep rest'], [6, 'Theta', 'Meditation'], [10, 'Alpha', 'Calm focus'], [14, 'Low beta', 'Study'], [18, 'Beta', 'Alert'], [40, 'Gamma', 'Intense focus']],
-    create: create, createTone: createTone, output: output, keepAlive: keepAlive
+    create: create, createTone: createTone, createChant: createChant, output: output, keepAlive: keepAlive
   };
 })();

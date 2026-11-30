@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.2.0 (2026-11-30)
+
+The Shastra tab can now be practised, not only read.
+
+### Added
+- Nine one-tap practices: Om japa, Gayatri japa, Hanuman Chalisa path, Bhairav mantra japa (Kaal Bhairav or Batuk Bhairav), Ram naam japa, Gita path, Chakra bija round, Nada listening, Tanpura drone only. Each starts its sound at once and shows the verse, the steps, the pace and a count.
+- `createChant()`: a tanpura style drone on Sa and Pa, and a pulse (manjira and wood taal, or a soft bell per mantra) that counts cycles and rings a bowl at the target.
+- Text cards for the Gayatri (Rigveda 3.62.10), Manusmriti 2.85 on loud, whispered and silent japa, and the Bhairav mantras.
+- Every text and study card has a Start this practice key in its info sheet.
+- Breath pace can run at 5, 6 or 7.5 breaths a minute inside a practice.
+
+### Changed
+- Service worker shell cache is `naad-v5`.
+
 ## 3.1.0 (2026-11-30)
 
 A Shastra tab: what the old texts say about sound, kept apart from the modern research.
