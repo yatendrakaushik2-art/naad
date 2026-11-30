@@ -1,5 +1,24 @@
 # Changelog
 
+## 5.1.0 (2026-12-01)
+
+5.0.0 cut too far: it turned Naad into a timer with three sounds. Naad is for sound, and Dhyan is the timer. This release makes it a sound board.
+
+### Changed
+- Every sound is on one screen. Tap one and it plays, tap it again and it stops. One tone and one background can play together. A Stop key appears while anything plays.
+- Six tones: Focus (40 Hz beat), Calm (10 Hz beat), Gayatri, Om 136.1 Hz, 432 Hz, 528 Hz.
+- Eight backgrounds: Rain, Thunderstorm, River, Jungle, Early morning, Late night, Cafe, Brown noise.
+- Focus is the beat alone again. Add Brown noise or Rain under it yourself.
+- The Gayatri is shown as plain text. The Vedic accent marks looked strange on screen. The guide voice still sings the three accents.
+- Service worker shell cache is `naad-v12`.
+
+### Removed
+- The timer, the session lengths, the big circle and the end bell. Use Dhyan for timing.
+- Nothing is saved on the phone any more: the app always opens silent.
+
+### Lesson
+- "Minimal" meant fewer steps to a sound, not fewer sounds. Before cutting a feature, check which app owns it.
+
 ## 5.0.0 (2026-12-01)
 
 One circle. Tap it and study. The retro look is gone and the choices are down to three sounds and three lengths, which hide while a session runs.

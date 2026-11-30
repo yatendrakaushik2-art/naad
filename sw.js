@@ -10,7 +10,7 @@
  *
  * Releasing: bump SHELL on every release, and the ?v= on sounds.js in index.html and the version in the Guide credit. Bump AUDIO only if a recording changes.
  */
-const SHELL = 'naad-v11';
+const SHELL = 'naad-v12';
 const AUDIO = 'naad-audio-v1';
 const FILES = ['./', './index.html', './full.html', './v4.html', './sounds.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 

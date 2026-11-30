@@ -1,3 +1,18 @@
+# What changed in 5.1.0
+
+5.0.0 trimmed too much. 5.1.0 brought sounds back and took the timer out, because Dhyan is the timer.
+
+| Removed in 5.1.0 | Where it is |
+| --- | --- |
+| Timer, 25 min, 50 min, No limit, the big start circle, the end bell | Commit `51e77f8` on `main` (the 5.0.0 `index.html`). `v4.html` also has a stop timer |
+| Vedic accent marks on the Gayatri text | The accented line is in the comment above `SCORE` in `index.html` |
+
+Brought back in 5.1.0: Calm 10 Hz, Om 136.1 Hz, 432 Hz, 528 Hz, River, Late night, Cafe, and added Thunderstorm, Jungle, Early morning.
+
+To add or drop a sound, edit `TONES` or `AMBS` at the top of the script in `index.html`.
+
+---
+
 # What was taken off the main screen in 5.0.0
 
 On 1 Dec 2026, a few hours after 4.0.0, the screen was cut again to one circle, three sounds and three lengths, and the retro look was dropped. Nothing was deleted.
