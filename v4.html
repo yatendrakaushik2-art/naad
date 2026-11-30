@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Naad</title>
+<meta name="description" content="Naad: one screen of study tones and background sound.">
+<meta name="theme-color" content="#dedbd2" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#171816" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Naad 4: the simple screen. One display, one play key, six tones, five backgrounds.
+   Same case and colours as Dhyan: putty with a grey-green display by day, black with amber at night.
+   Everything that was taken off this screen is listed in REMOVED.md and still runs in full.html. */
+:root{
+  --body:#dedbd2; --panel:#d2cfc5; --ink:#22231f; --muted:#6b6a62; --line:#bab7ac;
+  --lcd:#b7c2a3; --lcd-on:#1d2919; --lcd-off:rgba(29,41,25,.085);
+  --key:#2b2c29; --key-ink:#f1efe8; --key-edge:#111210;
+  --soft:#c6c3b8; --soft-edge:#a19e93;
+  --accent:#e2562d; --accent-edge:#a83a19; --accent-ink:#ffffff;
+  --sel:#2b2c29; --sel-ink:#f1efe8; --sel-edge:#111210;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --body:#171816; --panel:#20211e; --ink:#eceae2; --muted:#98968c; --line:#33342f;
+  --lcd:#eba63c; --lcd-on:#2a1a05; --lcd-off:rgba(42,26,5,.1);
+  --key:#33342f; --key-ink:#f1efe8; --key-edge:#0b0c0a;
+  --soft:#2a2b27; --soft-edge:#0f100e;
+  --accent:#e2562d; --accent-edge:#8f3115; --accent-ink:#ffffff;
+  --sel:#eba63c; --sel-ink:#2a1a05; --sel-edge:#8a5d14;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--body);color:var(--ink);font-family:var(--mono);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 20px 8px}
+header h1{font-size:15px;font-weight:600;letter-spacing:.42em;margin:0}
+header span{font-size:10px;letter-spacing:.2em;color:var(--muted)}
+.top{padding:0 20px 14px;border-bottom:1px solid var(--line)}
+main{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 24px}
+.cap{font-size:10px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+
+/* the display */
+.lcd{background:var(--lcd);color:var(--lcd-on);border-radius:10px;padding:11px 14px 9px;box-shadow:inset 0 2px 6px rgba(0,0,0,.28),inset 0 0 0 1px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.35)}
+.lcd-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;min-height:16px;white-space:nowrap}
+.lcd-row span:first-child{overflow:hidden;text-overflow:ellipsis}
+.lcd-main{display:flex;align-items:flex-end;gap:10px;margin:5px 0 4px}
+.digits{flex:1;min-width:0;height:62px}
+.lcd-side{flex:none;text-align:right;font-size:12px;font-weight:600;letter-spacing:.2em;padding-bottom:3px}
+.seg{fill:var(--lcd-off)}
+.seg.on{fill:var(--lcd-on)}
+.live #lName::before{content:"";display:inline-block;width:7px;height:7px;background:var(--lcd-on);margin-right:7px;animation:fl 1s steps(1) infinite}
+@keyframes fl{50%{opacity:.15}}
+
+/* keys */
+.key{border:0;border-radius:10px;background:var(--key);color:var(--key-ink);padding:15px 10px;font-weight:600;font-size:13px;letter-spacing:.2em;text-transform:uppercase;box-shadow:0 4px 0 var(--key-edge),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .05s,box-shadow .05s}
+.key:active{transform:translateY(3px);box-shadow:0 1px 0 var(--key-edge)}
+.key.go{width:100%;margin-top:12px;background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 0 var(--accent-edge),inset 0 1px 0 rgba(255,255,255,.25);font-size:16px;padding:17px 10px}
+.key.go:active{box-shadow:0 1px 0 var(--accent-edge)}
+.key.soft{background:var(--soft);color:var(--ink);box-shadow:0 3px 0 var(--soft-edge),inset 0 1px 0 rgba(255,255,255,.3);text-align:left;padding:10px 12px;letter-spacing:.04em;text-transform:none;font-weight:500;font-size:14px;min-width:0}
+.key.soft small{display:block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key.soft b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key.soft[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink);box-shadow:0 1px 0 var(--sel-edge);transform:translateY(2px)}
+.key.soft[aria-pressed="true"] small{color:var(--sel-ink);opacity:.7}
+.key.soft.c{text-align:center;padding:12px 4px;font-weight:600;font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+
+/* inputs */
+.own{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:10px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
+.own input{flex:1;min-width:0;padding:10px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font-size:16px;font-weight:600;color:var(--ink);-moz-appearance:textfield}
+.own input::-webkit-outer-spin-button,.own input::-webkit-inner-spin-button{-webkit-appearance:none}
+.slider{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:10px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
+.slider span{flex:none;width:104px}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:30px;background:none;margin:0;min-width:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--line);border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:var(--line);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;border-radius:4px;background:var(--key);margin-top:-11px;border:0;box-shadow:0 2px 0 var(--key-edge)}
+input[type=range]::-moz-range-thumb{width:16px;height:26px;border-radius:4px;background:var(--key);border:0}
+
+.credit{font-size:11px;color:var(--muted);text-align:center;margin:26px 0 0;letter-spacing:.06em}
+.credit a{color:inherit}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--body);padding:10px 14px;border-radius:8px;font-size:13px;max-width:min(88vw,420px);text-align:center;z-index:9}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>NAAD</h1><span>नाद · STUDY SOUND</span></header>
+
+  <div class="top">
+    <div class="lcd" id="lcd" aria-live="off">
+      <div class="lcd-row"><span id="lName"></span><span id="lClock"></span></div>
+      <div class="lcd-main">
+        <svg class="digits" id="digits" viewBox="0 0 262 76" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Frequency"></svg>
+        <div class="lcd-side" id="lUnit">HZ</div>
+      </div>
+      <div class="lcd-row"><span id="lMode"></span><span id="lAmb"></span></div>
+    </div>
+    <button class="key go" type="button" id="play">Play</button>
+  </div>
+
+  <main>
+    <p class="cap">Tone</p>
+    <div class="grid2" id="tones"></div>
+    <div class="own"><span>Own Hz</span><input id="own" type="number" inputmode="decimal" min="20" max="2000" step="any" placeholder="20 to 2000" aria-label="Type your own frequency in hertz"></div>
+
+    <p class="cap">Background</p>
+    <div class="grid3" id="ambs"></div>
+
+    <p class="cap">Level</p>
+    <div class="slider"><span>Tone</span><input id="vol" type="range" min="0.05" max="1" step="0.01" aria-label="Tone level"></div>
+    <div class="slider"><span>Background</span><input id="nvol" type="range" min="0.05" max="1" step="0.01" aria-label="Background level"></div>
+
+    <p class="cap">Stop after</p>
+    <div class="grid4" id="timers"></div>
+
+    <p class="credit">Naad 4.0.0 · <a href="full.html">Old full app</a></p>
+  </main>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="sounds.js?v=4.0.0"></script>
+<script>
+/* =====================================================================
+   NAAD 4: the simple screen
+   One file, no build step. Sections:
+     1. What is on the screen   the tone and background lists. Edit these to add or drop a key.
+     2. State                   what is saved on the phone
+     3. Helpers and display
+     4. Audio                   one AudioContext, one tone, one background, the stop timer
+     5. Keys and boot
+   The sound engine is sounds.js, unchanged from 3.2.4 and shared with full.html.
+   REMOVED.md lists everything the old screen had and where it lives now.
+   ===================================================================== */
+'use strict';
+var NS = window.NaadSound;
+
+/* ---------------------------------------------------------------- 1. WHAT IS ON THE SCREEN */
+/* A beat tone gives each ear its own pitch: left = carrier - beat/2, right = carrier + beat/2.
+   Gamma focus is carrier 360 with a 40 Hz beat, so 340 Hz left and 380 Hz right. */
+var TONES = [
+  { id: 'gamma', name: 'Gamma focus', hint: '40 Hz · earphones', freq: 360, beat: 40 },
+  { id: 'beta',  name: 'Steady study', hint: '14 Hz · earphones', freq: 250, beat: 14 },
+  { id: 'alpha', name: 'Calm focus',  hint: '10 Hz · earphones', freq: 250, beat: 10 },
+  { id: 'om',    name: 'Om',          hint: '136.1 Hz', freq: 136.1 },
+  { id: 'a432',  name: 'Calm tuning', hint: '432 Hz',   freq: 432 },
+  { id: 'r528',  name: 'Renewal',     hint: '528 Hz',   freq: 528 }
+];
+var AMBS = [['', 'Off'], ['rain', 'Rain'], ['river', 'River'], ['night', 'Night'], ['cafe', 'Cafe'], ['brown', 'Brown noise']];   // ids from NaadSound.SCENES
+var TIMERS = [0, 25, 45, 60];
+
+/* ---------------------------------------------------------------- 2. STATE */
+var KEY = 'naad4';                                       // its own slot, so full.html keeps its own settings under 'naad'
+var S = { tone: 'gamma', own: 0, amb: '', vol: 0.5, nvol: 0.55, timer: 0 };
+(function load() {
+  var old; try { old = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (!old) return;
+  Object.keys(S).forEach(function (k) { if (old[k] !== undefined) S[k] = old[k]; });
+  if (S.tone !== 'own' && S.tone !== '' && !find(S.tone)) S.tone = 'gamma';
+  if (!AMBS.some(function (a) { return a[0] === S.amb; })) S.amb = '';
+  if (TIMERS.indexOf(S.timer) < 0) S.timer = 0;
+  S.own = clamp(+S.own || 0, 0, 2000); if (S.tone === 'own' && !S.own) S.tone = 'gamma';
+  S.vol = clamp(+S.vol || 0.5, 0.05, 1); S.nvol = clamp(+S.nvol || 0.55, 0.05, 1);
+})();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------------------------------------------------------------- 3. HELPERS AND DISPLAY */
+function $(q) { return document.querySelector(q); }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+function hz(f) { return String(Math.round(f * 100) / 100); }
+function find(id) { return TONES.filter(function (t) { return t.id === id; })[0]; }
+function cur() { return S.tone === 'own' ? { id: 'own', name: 'Own tone', freq: S.own } : find(S.tone) || null; }   // null = no tone
+var toastT;
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3200); }
+function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60); s %= 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+
+var SEG = { a: '5,1 35,1 29,8 11,8', b: '37,4 37,32 34.5,34.5 30.5,30.5 30.5,10.5', c: '37,68 30.5,61.5 30.5,41.5 34.5,37.5 37,40',
+            d: '11,64 29,64 35,71 5,71', e: '3,68 3,40 5.5,37.5 9.5,41.5 9.5,61.5', f: '3,4 9.5,10.5 9.5,30.5 5.5,34.5 3,32',
+            g: '8,36 11,32.5 29,32.5 32,36 29,39.5 11,39.5' };
+var DIG = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', '-': 'g', ' ': '' };
+function drawDigits(str) {
+  var cells = [];
+  str.split('').forEach(function (ch) { if (ch === '.') { if (cells.length) cells[cells.length - 1].dp = 1; } else cells.push({ c: ch }); });
+  while (cells.length < 5) cells.unshift({ c: ' ' });
+  $('#digits').innerHTML = '<g transform="translate(8,2) skewX(-5)">' + cells.slice(-5).map(function (cell, i) {
+    var lit = DIG[cell.c] || '';
+    return '<g transform="translate(' + (i * 50) + ',0)">' + Object.keys(SEG).map(function (k) {
+      return '<polygon class="seg' + (lit.indexOf(k) >= 0 ? ' on' : '') + '" points="' + SEG[k] + '"/>';
+    }).join('') + '<circle class="seg' + (cell.dp ? ' on' : '') + '" cx="44.5" cy="67.5" r="3.6"/></g>';
+  }).join('') + '</g>';
+}
+function ambName() { var a = AMBS.filter(function (x) { return x[0] === S.amb; })[0]; return S.amb && a ? a[1] : ''; }
+function clock() { $('#lClock').textContent = endAt ? mmss(endAt - Date.now()) : S.timer ? S.timer + ' min' : 'No timer'; }
+function lcd() {
+  var t = cur();
+  // The big number is the one that matters: the beat rate for a beat tone, the pitch for a plain tone.
+  drawDigits(t ? hz(t.beat || t.freq) : '---');
+  $('#digits').setAttribute('aria-label', t ? hz(t.beat || t.freq) + ' hertz' : 'No tone');
+  $('#lName').textContent = t ? t.name : 'No tone';
+  $('#lUnit').textContent = t && t.beat ? 'HZ BEAT' : 'HZ';
+  $('#lMode').textContent = !t ? 'Background only' : t.beat ? 'L ' + hz(t.freq - t.beat / 2) + ' · R ' + hz(t.freq + t.beat / 2) + ' · earphones' : 'Pure tone';
+  $('#lAmb').textContent = ambName() || 'No background';
+  clock();
+  $('#lcd').classList.toggle('live', on);
+  $('#play').textContent = on ? 'Stop' : 'Play';
+}
+
+/* ---------------------------------------------------------------- 4. AUDIO */
+var ctx = null, lim = null, tone = null, amb = null, keep = null;
+var on = false, endAt = 0, tickT = 0;
+function initAudio() {
+  if (ctx) return true;
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC || !NS) { toast('This browser cannot play sound.'); return false; }
+  try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { ctx = new AC(); }
+  lim = NS.output(ctx); tone = NS.createTone(ctx, lim); amb = NS.create(ctx, lim, 'audio/'); keep = NS.keepAlive();
+  amb.onchange = function (id, state) { if (state === 'error') toast('Could not load that sound. Open the app online once, then it works offline.'); };
+  return true;
+}
+function apply() {                                       // make the sound match the screen
+  if (!ctx) return;
+  var t = cur();
+  if (t) tone.set({ freq: t.freq, mode: t.beat ? 'binaural' : 'pure', beat: t.beat || 10, wave: 'sine', vol: S.vol });
+  tone.on(on && !!t);
+  amb.active().forEach(function (id) { if (!on || id !== S.amb) amb.set(id, 0); });
+  if (on && S.amb) amb.set(S.amb, S.nvol);
+}
+function start() {
+  if (!cur() && !S.amb) { toast('Pick a tone or a background first.'); return; }
+  if (!initAudio()) return;
+  ctx.resume(); try { keep.play().catch(function () {}); } catch (e) {}
+  on = true; endAt = S.timer ? Date.now() + S.timer * 60000 : 0;
+  if (!tickT) tickT = setInterval(tick, 500);
+  apply(); media(); ui();
+}
+function stop() {
+  on = false; endAt = 0; clearInterval(tickT); tickT = 0;
+  apply(); media(); ui();
+  setTimeout(function () { if (!on && ctx) { ctx.suspend(); try { keep.pause(); } catch (e) {} } }, 2500);   // let the phone sleep once the fade is done
+}
+function tick() {
+  if (endAt && Date.now() >= endAt) { stop(); toast('Timer finished.'); return; }
+  if (ctx && on && ctx.state !== 'running') ctx.resume();
+  clock();
+}
+function media() {                                       // lock screen title and pause key
+  if (!('mediaSession' in navigator)) return;
+  try {
+    var t = cur();
+    navigator.mediaSession.metadata = new MediaMetadata({ title: [t && t.name, ambName()].filter(Boolean).join(' + ') || 'Naad', artist: 'Naad' });
+    navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
+    navigator.mediaSession.setActionHandler('pause', stop);
+    navigator.mediaSession.setActionHandler('play', start);
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && ctx && on) ctx.resume(); });
+
+/* ---------------------------------------------------------------- 5. KEYS AND BOOT */
+function changed() {                                     // a choice was made: save it, and stop if nothing is left to play
+  save();
+  if (on && !cur() && !S.amb) { stop(); return; }
+  apply(); if (on) media(); ui();
+}
+function build() {
+  TONES.forEach(function (t) {
+    var k = el('button', 'key soft'); k.type = 'button'; k.dataset.id = t.id;
+    k.appendChild(el('small', null, t.hint)); k.appendChild(el('b', null, t.name));
+    k.onclick = function () { S.tone = S.tone === t.id ? '' : t.id; changed(); };      // tap again to switch the tone off
+    $('#tones').appendChild(k);
+  });
+  AMBS.forEach(function (a) {
+    var k = el('button', 'key soft c', a[1]); k.type = 'button'; k.dataset.id = a[0];
+    k.onclick = function () { S.amb = a[0]; changed(); };
+    $('#ambs').appendChild(k);
+  });
+  TIMERS.forEach(function (m) {
+    var k = el('button', 'key soft c', m ? m + ' min' : 'Off'); k.type = 'button'; k.dataset.m = m;
+    k.onclick = function () { S.timer = m; endAt = on && m ? Date.now() + m * 60000 : 0; save(); ui(); };
+    $('#timers').appendChild(k);
+  });
+  $('#own').addEventListener('change', function () {
+    var f = parseFloat(this.value);
+    if (!isFinite(f) || f <= 0) { ui(); return; }
+    S.own = clamp(Math.round(f * 100) / 100, 20, 2000); S.tone = 'own'; changed();
+  });
+  $('#own').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });
+  $('#vol').addEventListener('input', function () { S.vol = +this.value; save(); apply(); });
+  $('#nvol').addEventListener('input', function () { S.nvol = +this.value; save(); apply(); });
+  $('#play').onclick = function () { if (on) stop(); else start(); };
+}
+function each(q, fn) { Array.prototype.forEach.call(document.querySelectorAll(q), fn); }
+function ui() {
+  lcd();
+  each('#tones .key', function (k) { k.setAttribute('aria-pressed', k.dataset.id === S.tone); });
+  each('#ambs .key', function (k) { k.setAttribute('aria-pressed', k.dataset.id === S.amb); });
+  each('#timers .key', function (k) { k.setAttribute('aria-pressed', +k.dataset.m === S.timer); });
+  if (document.activeElement !== $('#own')) $('#own').value = S.tone === 'own' ? hz(S.own) : '';
+  $('#vol').value = S.vol; $('#nvol').value = S.nvol;
+}
+
+build(); ui();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>

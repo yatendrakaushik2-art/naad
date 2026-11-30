@@ -1,5 +1,27 @@
 # Changelog
 
+## 5.0.0 (2026-12-01)
+
+One circle. Tap it and study. The retro look is gone and the choices are down to three sounds and three lengths, which hide while a session runs.
+
+### Added
+- Gayatri: a tanpura on Sa (C sharp, 138.59 Hz) and a soft guide voice an octave up that sings the mantra's pitch line, so you can recite along. The three pitches are the three Vedic accents: anudatta 246.4 Hz, udatta 277.2 Hz, svarita 295.7 Hz. The line being sung is lit on screen and each mantra is counted. Checked by rendering the voice offline and measuring pitch and level every 0.23 s: the three pitches land where expected and no step between samples is larger than 0.004.
+- Focus now carries soft brown noise under the 40 Hz beat, to mask the room.
+- A soft bowl rings when a timed session ends.
+
+### Changed
+- `index.html` is rewritten in a plain clean style with the system font. No web font is loaded.
+- The 4.0.0 screen is kept unchanged as `v4.html`. `full.html`, `sounds.js` and `audio/` are unchanged.
+- Settings save under `naad5`.
+- Service worker shell cache is `naad-v11` and now holds `v4.html`.
+
+### Removed from the main screen
+- Five tones, Own Hz, three backgrounds, both level sliders, two timer lengths and the old app link. See `REMOVED.md`.
+
+### Honest limits
+- No text fixes the Gayatri to a frequency. The accents are relative to the reciter's own Sa. The app's Sa is a common choice, not a prescribed one.
+- The accent marks follow the commonly printed accented text. They were written from that text and not checked against a recording.
+
 ## 4.0.0 (2026-12-01)
 
 Naad is now one simple screen. The old app is kept whole as `full.html`, and `REMOVED.md` lists everything that left the main screen and where it is.

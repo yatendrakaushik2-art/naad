@@ -8,7 +8,7 @@ Naad is a single-page web app. It installs to the phone home screen, works offli
 
 ## Contents
 
-0. [Two screens](#two-screens-since-400)
+0. [Three pages](#three-pages-since-500)
 1. [What it does](#what-it-does)
 2. [Tone types and wave shapes](#tone-types-and-wave-shapes)
 3. [The library](#the-library)
@@ -24,14 +24,25 @@ Naad is a single-page web app. It installs to the phone home screen, works offli
 13. [Design decisions](#design-decisions)
 14. [Known limits](#known-limits)
 
-## Two screens (since 4.0.0)
+## Three pages (since 5.0.0)
 
 | Page | What it is |
 | --- | --- |
-| `index.html` | The simple screen, and the one the link opens. One display, one Play key, six tones (40 Hz gamma focus, 14 Hz, 10 Hz, Om 136.1, 432, 528), Own Hz, five backgrounds, two levels, a stop timer |
+| `index.html` | The main screen, and the one the link opens. One circle to start and stop. Three sounds: Focus (40 Hz binaural beat over brown noise), Gayatri (tanpura and a guide voice on the three Vedic accents, with the mantra on screen), Rain. Three lengths: 25 min, 50 min, No limit. The choices hide while a session runs |
+| `v4.html` | The 4.0.0 retro simple screen, unchanged: six tones, Own Hz, five backgrounds, level sliders |
 | `full.html` | The full 3.2.4 app, unchanged: five tabs, 56 presets, 37 ambience sounds, Shastra, Guide, an **i** beside every sound |
 
-Both pages use the same `sounds.js` and `audio/`. [REMOVED.md](REMOVED.md) lists everything that left the main screen and how to bring one item back. To change what the simple screen offers, edit the `TONES`, `AMBS` and `TIMERS` lists at the top of the script in `index.html`.
+All three use the same `sounds.js` and `audio/`. [REMOVED.md](REMOVED.md) lists everything that left the main screen and how to bring one item back.
+
+### How the main screen is built
+
+The script in `index.html` has six numbered sections. The first holds everything you would want to change:
+
+- `MODES`: each sound is a fixed recipe. `tone: [carrier, beat]` is a binaural beat, `amb: [scene id, level]` is one background from `NaadSound.SCENES`, `gayatri: true` starts the tanpura and the guide voice.
+- `MINS`: the session lengths. `0` means no limit.
+- `SCORE`: the Gayatri as four lines. Each syllable is `[pitch, beats]` with pitch `L` (anudatta, 8/9 of Sa), `M` (udatta, Sa), `H` (svarita, 16/15 of Sa) or `R` (long svarita, rising from Sa). `SA`, `BEAT`, `GAP` and `BREATH` set the pitch and pace.
+
+`createGuide()` writes one whole mantra onto a single oscillator ahead of time as pitch and level curves, so it keeps time when the phone throttles the page. Every change is a glide.
 
 Everything below this section describes `full.html`, apart from Project layout and Releasing.
 
@@ -137,9 +148,10 @@ The claims and their sources are in [docs/RESEARCH.md](docs/RESEARCH.md). Naad i
 ## Project layout
 
 ```
-index.html            The simple screen (4.0.0): markup, styles, script
+index.html            The main screen (5.0.0): markup, styles, script
+v4.html               The 4.0.0 retro simple screen, kept unchanged
 full.html             The full 3.2.4 app, kept unchanged
-REMOVED.md            What left the main screen in 4.0.0 and where it is
+REMOVED.md            What left the main screen in 4.0.0 and 5.0.0 and where it is
 sounds.js             Sound engine and all reference text
 audio/*.opus          Thirty ambience loops (Ogg Opus)
 sw.js                 Service worker: offline shell, recordings cached on first play
@@ -236,7 +248,7 @@ No one has listened to these on a real phone speaker as part of the checks. Sign
 ## Releasing
 
 1. Bump `SHELL` in `sw.js`. Bump `AUDIO` only if a recording changed.
-2. Update the version in the footer of `index.html` and the `?v=` on `sounds.js`, and add a `CHANGELOG.md` entry. If something leaves the main screen, log it in `REMOVED.md`.
+2. Update the `?v=` on `sounds.js` in `index.html`, and add a `CHANGELOG.md` entry. If something leaves the main screen, log it in `REMOVED.md`.
 3. Commit and push `main`. GitHub Pages serves the branch.
 
 ## Sound credits and licences

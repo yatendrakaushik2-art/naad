@@ -1,3 +1,30 @@
+# What was taken off the main screen in 5.0.0
+
+On 1 Dec 2026, a few hours after 4.0.0, the screen was cut again to one circle, three sounds and three lengths, and the retro look was dropped. Nothing was deleted.
+
+| What you want back | Where it is |
+| --- | --- |
+| The 4.0.0 retro simple screen, working | `v4.html`. Open `https://yatendrakaushik2-art.github.io/naad/v4.html` |
+| The full 3.2.4 app, working | `full.html`. Open `https://yatendrakaushik2-art.github.io/naad/full.html` |
+
+Neither page is linked from the main screen any more, on purpose: fewer places to wander. Type the address, or ask Claude.
+
+| Removed in 5.0.0 | What it was | Where it is |
+| --- | --- | --- |
+| Retro look | Putty case, LCD display, seven-segment digits, IBM Plex Mono | `v4.html`, `full.html` |
+| Tones | Steady study 14 Hz, Calm focus 10 Hz, Om 136.1 Hz, 432 Hz, 528 Hz | `TONES` in `v4.html` |
+| Own Hz | Any pure tone from 20 to 2000 Hz | `v4.html` |
+| Backgrounds | River, Night, Cafe as choices. Brown noise is now inside Focus | `AMBS` in `v4.html` |
+| Level sliders | Tone level and background level. Use the phone volume keys now | `v4.html` |
+| Timer lengths | 45 and 60 minutes | `TIMERS` in `v4.html` |
+| Old app link | "Old full app" at the bottom of the screen | This file |
+
+Kept in 5.0.0: Focus (40 Hz beat, 340 Hz left and 380 Hz right, over soft brown noise), Gayatri (new), Rain, and 25 min, 50 min or No limit.
+
+To bring one thing back, edit `MODES` or `MINS` at the top of the script in `index.html`. A mode is a recipe: `tone: [carrier, beat]`, `amb: [scene id, level]`, or `gayatri: true`.
+
+---
+
 # What was taken off the main screen in 4.0.0
 
 On 1 Dec 2026 Naad was cut down to one simple screen. Nothing was deleted from the repository. This file says what left the main screen and where each thing is now.
