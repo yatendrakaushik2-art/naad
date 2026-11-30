@@ -641,7 +641,7 @@
   }
   function createTone(ctx, dest) {
     var master = ctx.createGain(); master.gain.value = 0; master.connect(dest);
-    var BREATH_FLOOR = 0.2;                                // the quietest point of a breath, 14 dB under the peak
+    var BREATH_FLOOR = 0.32;                               // the quietest point of a breath, 10 dB under the peak
     var BREATH_HZ = 0.1;                                   // six breaths a minute
     var cfg = { freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5, breathHz: BREATH_HZ }, playing = false, wasOn = false, n = null, built = '';
     var WAVE_GAIN = { sine: 1, triangle: 1.15, square: 0.5, sawtooth: 0.6 };
@@ -668,7 +668,7 @@
         var g = ctx.createGain(); all.push(g);
         o.l = osc(cfg.freq); o.l.connect(g); g.connect(mg, 0, 0); g.connect(mg, 0, 1);
         if (cfg.mode === 'breath') {                      // slow swell: 5 s up, 5 s down
-          // The ear hears loudness in decibels, so the swell is a raised cosine in decibels, from 14 dB
+          // The ear hears loudness in decibels, so the swell is a raised cosine in decibels, from 10 dB
           // down up to full and back. It never reaches silence: a low tone that drops under what a phone
           // speaker can play leaves a dead gap and then seems to jump back in. A plain sine on the gain
           // rises too fast out of its trough for the same reason.

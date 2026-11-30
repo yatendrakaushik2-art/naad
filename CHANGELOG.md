@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.2.4 (2026-11-30)
+
+A screen recording showed the phone was still playing the 3.2.1 sound engine: the page was new but the browser's own cache kept the old `sounds.js`, so none of the fade fixes had reached it.
+
+### Fixed
+- `sounds.js` is loaded with a version query and the service worker asks the server every time, so a release reaches the phone on the next open.
+- Breath swell is gentler for earphones: 10 dB between its quietest and loudest point (the recording measured 20 dB in the old engine).
+
+### Changed
+- The Guide tab credit shows the real version, 3.2.4.
+- Service worker shell cache is `naad-v9`.
+
 ## 3.2.3 (2026-11-30)
 
 ### Fixed

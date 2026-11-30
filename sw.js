@@ -8,9 +8,9 @@
  *     with the cached copy as the fallback when offline.
  *   - Other sites (the font): cache first.
  *
- * Releasing: bump SHELL on every release. Bump AUDIO only if a recording changes.
+ * Releasing: bump SHELL on every release, and the ?v= on sounds.js in index.html and the version in the Guide credit. Bump AUDIO only if a recording changes.
  */
-const SHELL = 'naad-v8';
+const SHELL = 'naad-v9';
 const AUDIO = 'naad-audio-v1';
 const FILES = ['./', './index.html', './sounds.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
@@ -46,7 +46,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(caches.open(SHELL).then(async (cache) => {
     const keep = (res) => { if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()); return res; };
     if (own) {
-      try { return keep(await fetch(req)); }
+      try { return keep(await fetch(req.url, { cache: 'no-cache' })); }   // ask the server every time, so the browser's own cache cannot serve an old release
       catch (err) { return (await cache.match(req, { ignoreSearch: true })) || (await cache.match('./index.html')); }
     }
     return (await cache.match(req)) || keep(await fetch(req));
