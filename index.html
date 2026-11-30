@@ -90,6 +90,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .keys{display:grid;gap:12px;margin-top:12px}
 .keys.two{grid-template-columns:1fr 1fr}
 .keys.four{grid-template-columns:repeat(4,1fr);gap:8px}
+.keys.five{grid-template-columns:repeat(5,1fr);gap:8px}
 .transport{grid-template-columns:1.5fr 1fr}
 
 /* a key with its "i" */
@@ -231,7 +232,7 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
 
       <p class="cap">Your Sa</p>
       <div class="readout" style="margin-top:0"><span>Sa in Hz</span><input id="saType" type="number" inputmode="decimal" min="40" max="1000" step="any" aria-label="Your Sa in hertz"></div>
-      <div class="keys four" style="margin-top:8px" id="saKeys"></div>
+      <div class="keys five" style="margin-top:8px" id="saKeys"></div>
       <p class="note">Sa is the note you can hold with ease. Men often sit near C or C#, women near G# or A. Every sound below is tuned from it. Below 150 Hz, use earphones.</p>
 
       <p class="cap">Practice · one tap starts the sound</p>

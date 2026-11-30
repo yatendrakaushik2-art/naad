@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.1 (2026-11-30)
+
+### Added
+- Shastra tab: an "Om C#" Sa key at 136.10 Hz (Cousto's Earth year tone, the C sharp used to tune tanpura and bowls for Om). Every Shastra practice and drone can now sound on it.
+
+### Changed
+- The Sa keys sit in five columns.
+- Service worker shell cache is `naad-v6`.
+
 ## 3.2.0 (2026-11-30)
 
 The Shastra tab can now be practised, not only read.

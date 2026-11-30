@@ -325,7 +325,7 @@
                 'Set your Sa below so the drone fits your voice.'] }
     ],
     note: 'No scripture gives a frequency in hertz. The texts speak of Om, of pitch as low, middle and high, of length counted in matras, of metre, and of repetition. So the sounds here are tuned from your own Sa, the way the tradition does it. Numbers sold as the Vedic frequency (432 Hz, 136.1 Hz, 7.83 Hz) are modern. Certain.',
-    sa: [[130.81, 'C'], [138.59, 'C#'], [207.65, 'G#'], [220, 'A']],
+    sa: [[130.81, 'C'], [136.1, 'Om C#'], [138.59, 'C#'], [207.65, 'G#'], [220, 'A']],
     om: [
       { id: 'drone', name: 'Om drone', sub: 'A steady Sa', mode: 'pure',
         what: 'A steady tone at your Sa to chant Om against. The texts fix no pitch for Om. Any note you can hold with ease is correct.',

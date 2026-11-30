@@ -81,7 +81,7 @@ The research finding that shapes it: no scripture gives a frequency in hertz. Th
 
 | Part | Content |
 | --- | --- |
-| Your Sa | The base note in Hz, typed or picked (C, C#, G#, A) |
+| Your Sa | The base note in Hz, typed or picked (C, Om C# 136.10, C#, G#, A) |
 | Practice | Nine one-tap practices. Each starts the drone, pulse, tone, ambience and count its text asks for, and shows the verse and the steps |
 | Pranava | Om drone, and Om with breath: the tone swells and fades 6 times a minute |
 | Seven svaras | Sa Re Ga Ma Pa Dha Ni in just intonation (1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8) |
