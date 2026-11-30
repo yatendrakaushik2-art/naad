@@ -133,6 +133,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .sheet h2{margin:0 0 4px;font-size:16px;font-weight:600;letter-spacing:.08em}
 .sheet h3{margin:16px 0 4px;font-size:10px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
 .sheet p{margin:0;font-size:13.5px}
+#iWhat{white-space:pre-line}
 .badge{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.18em;padding:2px 7px;border:1.5px solid currentColor;margin-right:8px;vertical-align:1px}
 .badge.C{color:var(--ink);background:none}
 .badge.L{color:var(--ink);border-style:dashed}
@@ -140,8 +141,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .sheet .src{font-size:11px;color:var(--muted);margin-top:14px}
 .sheet .key{width:100%;margin-top:18px}
 
-nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{border:0;background:none;padding:13px 2px 15px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border-top:3px solid transparent;margin-top:-1px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;padding:13px 0 15px;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-top:3px solid transparent;margin-top:-1px}
 nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
 #toast{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--ink);color:var(--body);padding:10px 14px;border-radius:8px;font-size:13px;max-width:min(88vw,420px);text-align:center;z-index:9}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -184,6 +185,7 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
         <div class="slider"><span>Beat</span><input id="bSlide" type="range" min="0.5" max="45" step="0.1" aria-label="Beat rate"></div>
         <p class="note" id="beatNote"></p>
       </div>
+      <p class="note" id="breathNote" hidden>The tone swells for 5 seconds and fades for 5. Breathe in as it rises and out as it falls. That is 6 breaths a minute.</p>
 
       <p class="cap">Wave shape</p>
       <div class="grid2" id="shapes"></div>
@@ -213,6 +215,31 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
       <div class="keys"><button class="key soft c" type="button" id="ambClear">Clear the mix</button></div>
     </section>
 
+    <!-- ============ SHASTRA ============ -->
+    <section class="view" id="v-shastra" hidden>
+      <div class="card" style="margin-top:12px"><p class="note" style="margin:0" id="shNote"></p></div>
+
+      <p class="cap">Your Sa</p>
+      <div class="readout" style="margin-top:0"><span>Sa in Hz</span><input id="saType" type="number" inputmode="decimal" min="40" max="1000" step="any" aria-label="Your Sa in hertz"></div>
+      <div class="keys four" style="margin-top:8px" id="saKeys"></div>
+      <p class="note">Sa is the note you can hold with ease. Men often sit near C or C#, women near G# or A. Every sound below is tuned from it. Below 150 Hz, use earphones.</p>
+
+      <p class="cap">Pranava</p>
+      <div class="list" id="shOm"></div>
+      <p class="cap">Seven svaras</p>
+      <div class="grid2" id="shSvara"></div>
+      <p class="cap">Three Vedic accents</p>
+      <div class="list" id="shAccent"></div>
+
+      <p class="cap">What the texts say</p>
+      <div class="list" id="shTexts"></div>
+      <p class="cap">What research says about chanting</p>
+      <div class="list" id="shStudy"></div>
+
+      <p class="cap">Twenty-two shrutis</p>
+      <div class="list" id="shShruti"></div>
+    </section>
+
     <!-- ============ GUIDE ============ -->
     <section class="view" id="v-guide" hidden>
       <div id="guide"></div>
@@ -220,23 +247,23 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
       <div class="seg3" id="theme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Day</button><button type="button" data-t="dark">Night</button></div>
       <p class="cap">Sound credits</p>
       <div class="card"><p class="note" style="margin:0">Recordings come from Freesound and SoundBible contributors and from the Moodist open sound set. Each sound names its source under its i button. Noise colours and tones are made in the app.</p></div>
-      <p class="credit">Made with love by Dr. Yatendra · Naad 3.0.0</p>
+      <p class="credit">Made with love by Dr. Yatendra · Naad 3.1.0</p>
     </section>
   </main>
 
   <nav>
     <button type="button" data-v="tone">Tone</button><button type="button" data-v="lib">Library</button>
-    <button type="button" data-v="amb">Ambience</button><button type="button" data-v="guide">Guide</button>
+    <button type="button" data-v="amb">Ambience</button><button type="button" data-v="shastra">Shastra</button><button type="button" data-v="guide">Guide</button>
   </nav>
 </div>
 
 <dialog id="info" aria-labelledby="iTitle">
   <div class="sheet">
     <h2 id="iTitle"></h2>
-    <h3>What it is</h3><p id="iWhat"></p>
-    <h3>Used for</h3><p id="iUse"></p>
-    <h3>How to use</h3><p id="iHow"></p>
-    <h3>Evidence</h3><p><span class="badge" id="iBadge"></span><span id="iEv"></span></p>
+    <h3 id="iH1">What it is</h3><p id="iWhat"></p>
+    <h3 id="iH2">Used for</h3><p id="iUse"></p>
+    <h3 id="iH3">How to use</h3><p id="iHow"></p>
+    <h3 id="iH4">Evidence</h3><p><span class="badge" id="iBadge"></span><span id="iEv"></span></p>
     <p class="src" id="iSrc"></p>
     <button class="key" type="button" id="iClose">Close</button>
   </div>
@@ -255,8 +282,9 @@ nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
      5. Tone tab
      6. Library tab
      7. Ambience tab
-     8. Info sheet   the text behind every "i"
-     9. Guide tab, navigation, install, boot
+     8. Shastra tab  sound in the Vedas, Upanishads, Gita and Ramayana
+     9. Info sheet   the text behind every "i"
+    10. Guide tab, navigation, install, boot
    The sound engine and all the reference text live in sounds.js.
    ===================================================================== */
 'use strict';
@@ -264,7 +292,7 @@ var NS = window.NaadSound;
 
 /* ---------------------------------------------------------------- 1. STATE */
 var KEY = 'naad';
-var S = { v: 3, freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5, amb: {}, nvol: 0.55, timer: 0, fam: 'solf', favs: [], view: 'tone', theme: 'auto' };
+var S = { v: 3, freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5, amb: {}, nvol: 0.55, timer: 0, fam: 'solf', favs: [], view: 'tone', theme: 'auto', sa: 138.59 };
 (function load() {
   var old; try { old = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (!old) return;
@@ -279,7 +307,7 @@ var S = { v: 3, freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5, amb: 
     return { f: x.f, mode: x.mode || (x.m === 'binaural' ? 'binaural' : 'pure'), beat: x.beat || x.b || 10, wave: x.wave || 'sine' };
   }).filter(Boolean);
   var amb = {}; NS.SCENES.forEach(function (s) { if (S.amb && S.amb[s.id]) amb[s.id] = 1; }); S.amb = amb;
-  S.freq = clamp(+S.freq || 528, 1, 20000); S.beat = clamp(+S.beat || 10, 0.5, 45);
+  S.freq = clamp(+S.freq || 528, 1, 20000); S.beat = clamp(+S.beat || 10, 0.5, 45); S.sa = clamp(+S.sa || 138.59, 40, 1000);
 })();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
@@ -331,6 +359,7 @@ function drawScope() {                                   // two cycles of the ch
 }
 function presetName() {                                  // what the top line of the display calls the current setting
   var best = null, rank = -1;
+  if (S.mode === 'breath') return Math.abs(S.freq - S.sa) < 0.006 ? 'Om with breath · Pranava' : 'Breath pace';
   NS.LIBRARY.forEach(function (fam) {
     fam.items.forEach(function (it) {
       if (!(fam.beat ? (S.mode !== 'pure' && it[0] === S.beat) : it[0] === S.freq)) return;
@@ -338,14 +367,14 @@ function presetName() {                                  // what the top line of
       if (r > rank) { rank = r; best = it[1] + ' · ' + fam.name; }
     });
   });
-  return best || 'Custom';
+  return (S.view === 'shastra' && svaraName()) || best || svaraName() || 'Custom';
 }
 function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60); s %= 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
 function lcd() {
   drawDigits(hz(S.freq)); drawScope();
   $('#lName').textContent = presetName();
   var type = NS.TYPES.filter(function (t) { return t.id === S.mode; })[0].name;
-  $('#lMode').textContent = S.mode === 'pure' ? 'Pure · ' + S.wave : type + ' ' + hz(S.beat) + ' Hz ' + NS.band(S.beat);
+  $('#lMode').textContent = S.mode === 'pure' ? 'Pure · ' + S.wave : S.mode === 'breath' ? 'Breath 6 a min · ' + S.wave : type + ' ' + hz(S.beat) + ' Hz ' + NS.band(S.beat);
   var n = ambIds().length;
   $('#lAmb').textContent = ambOn && n ? 'Ambience ' + n : n ? 'Ambience ' + n + ' ready' : 'Ambience off';
   $('#lClock').textContent = endAt ? mmss(endAt - Date.now()) : S.timer ? S.timer + ' min timer' : 'No timer';
@@ -421,7 +450,7 @@ function setFreq(f) { S.freq = clamp(Math.round(f * 100) / 100, 1, 20000); save(
 function setMode(m) {
   S.mode = m;
   if (m === 'binaural' && S.beat > 30) toast('Binaural beats are heard only up to about 30 Hz. Use Isochronic for faster rates.');
-  if (m !== 'pure' && (S.freq > 1000)) toast('Beats work best with a carrier of 200 to 500 Hz.');
+  if (m !== 'pure' && m !== 'breath' && (S.freq > 1000)) toast('Beats work best with a carrier of 200 to 500 Hz.');
   save(); applyTone(); ui();
 }
 function buildTone() {
@@ -458,7 +487,7 @@ function toneUI() {
   Array.prototype.forEach.call($('#types').querySelectorAll('.key'), function (k) { k.setAttribute('aria-pressed', k.dataset.id === S.mode); });
   Array.prototype.forEach.call($('#shapes').querySelectorAll('.key'), function (k) { k.setAttribute('aria-pressed', k.dataset.id === S.wave); });
   Array.prototype.forEach.call($('#timers').children, function (k) { k.setAttribute('aria-pressed', +k.dataset.m === S.timer); });
-  $('#beatBox').hidden = S.mode === 'pure';
+  $('#beatBox').hidden = S.mode === 'pure' || S.mode === 'breath'; $('#breathNote').hidden = S.mode !== 'breath';
   if (document.activeElement !== $('#bSlide')) $('#bSlide').value = S.beat;
   $('#beatNote').textContent = hz(S.beat) + ' Hz beat, ' + NS.band(S.beat) + ' band. ' +
     (S.mode === 'binaural' ? 'Headphones needed: left ear ' + hz(S.freq - S.beat / 2) + ' Hz, right ear ' + hz(S.freq + S.beat / 2) + ' Hz.'
@@ -492,7 +521,7 @@ function libUI(force) {
     if (!fam) {                                          // Mine
       $('#famNote').textContent = S.favs.length ? 'Your saved settings. The cross removes one.' : 'Nothing saved yet. Set a tone on the Tone tab and press Save.';
       S.favs.forEach(function (v, i) {
-        var p = pair(v.mode === 'pure' ? 'Pure · ' + v.wave : v.mode + ' ' + hz(v.beat) + ' Hz · ' + v.wave, hz(v.f) + ' Hz',
+        var p = pair(v.mode === 'pure' ? 'Pure · ' + v.wave : v.mode === 'breath' ? 'Breath 6 a min · ' + v.wave : v.mode + ' ' + hz(v.beat) + ' Hz · ' + v.wave, hz(v.f) + ' Hz',
           function () { S.freq = v.f; S.mode = v.mode; S.beat = v.beat; S.wave = v.wave; save(); if (!playing) toneOn(); else { applyTone(); ui(); } },
           function () { S.favs.splice(i, 1); save(); libUI(true); }, 'saved setting');
         p.lastChild.className = 'ib x'; p.lastChild.firstChild.textContent = '×'; p.lastChild.setAttribute('aria-label', 'Remove ' + hz(v.f) + ' hertz');
@@ -546,10 +575,60 @@ function ambUI() {
   });
 }
 
-/* ---------------------------------------------------------------- 8. INFO SHEET */
+/* ---------------------------------------------------------------- 8. SHASTRA TAB */
+/* Every pitch on this tab is a ratio above the listener's own Sa, because no text gives hertz. */
+function r2(v) { return Math.round(v * 100) / 100; }
+function shFreq(a, b) { return r2(S.sa * a / b); }
+function shMatch(sa) {                                    // which Shastra sound, if any, the current frequency is
+  var SH = NS.SHASTRA, near = function (a, b) { return Math.abs(S.freq - r2(sa * a / b)) < 0.006; }, x;
+  if ((x = SH.svara.filter(function (v) { return near(v[3], v[4]); })[0])) return { name: x[1] + ' · Svara', a: x[3], b: x[4] };
+  if ((x = SH.accent.filter(function (v) { return near(v[3], v[4]); })[0])) return { name: x[1] + ' · Vedic accent', a: x[3], b: x[4] };
+  if ((x = SH.shruti.filter(function (v) { return near(v[2], v[3]); })[0])) return { name: 'Shruti ' + x[0] + ' · ' + x[1], a: x[2], b: x[3] };
+  return null;
+}
+function svaraName() { var m = shMatch(S.sa); return m ? m.name : ''; }
+function shPlay(f, mode) { S.freq = clamp(f, 1, 20000); S.mode = mode || 'pure'; save(); if (!playing) toneOn(); else { applyTone(); ui(); } }
+function setSa(f) {
+  var m = shMatch(S.sa); S.sa = r2(clamp(f, 40, 1000));
+  if (m && S.view === 'shastra') S.freq = shFreq(m.a, m.b);                   // keep the same svara sounding at the new Sa
+  save(); applyTone(); ui();
+}
+function shTile(box, small, big, a, b, mode, onInfo) {
+  var p = pair(small || ' ', big, function () { shPlay(shFreq(a, b), mode); }, onInfo, big);
+  p.k.dataset.a = a; p.k.dataset.b = b; p.k.dataset.lab = small; if (mode) p.k.dataset.mode = mode;
+  box.appendChild(p);
+}
+function buildShastra() {
+  var SH = NS.SHASTRA;
+  $('#shNote').textContent = SH.note;
+  SH.sa.forEach(function (x) {
+    var b = el('button', 'key soft c', x[1]); b.type = 'button'; b.dataset.sa = x[0]; b.onclick = function () { setSa(x[0]); }; $('#saKeys').appendChild(b);
+  });
+  $('#saType').addEventListener('change', function () { var f = parseFloat(this.value); if (isFinite(f) && f >= 40 && f <= 1000) setSa(f); else shastraUI(); });
+  $('#saType').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });
+  SH.om.forEach(function (o) { shTile($('#shOm'), o.sub, o.name, 1, 1, o.mode, function () { showInfo('om', o.id); }); });
+  SH.svara.forEach(function (x) { shTile($('#shSvara'), '', x[1], x[3], x[4], 'pure', function () { showInfo('svara', x[0]); }); });
+  SH.accent.forEach(function (x, i) { shTile($('#shAccent'), ['Low tone', 'Middle tone', 'High tone'][i], x[1], x[3], x[4], 'pure', function () { showInfo('accent', x[0]); }); });
+  SH.shruti.forEach(function (x) { shTile($('#shShruti'), 'Shruti ' + x[0] + ' · ' + x[2] + '/' + x[3], x[1], x[2], x[3], 'pure', function () { showInfo('shruti', x[0]); }); });
+  SH.texts.forEach(function (t) { var open = function () { showInfo('text', t.id); }; $('#shTexts').appendChild(pair(t.ref, t.title, open, open, t.title)); });
+  SH.studies.forEach(function (t) { var open = function () { showInfo('study', t.id); }; $('#shStudy').appendChild(pair(t.ref, t.title, open, open, t.title)); });
+}
+function shastraUI() {
+  if ($('#v-shastra').hidden) return;
+  if (document.activeElement !== $('#saType')) $('#saType').value = hz(S.sa);
+  Array.prototype.forEach.call($('#saKeys').children, function (k) { k.setAttribute('aria-pressed', Math.abs(S.sa - (+k.dataset.sa)) < 0.006); });
+  Array.prototype.forEach.call($('#v-shastra').querySelectorAll('.key[data-a]'), function (k) {
+    var f = shFreq(+k.dataset.a, +k.dataset.b), breath = k.dataset.mode === 'breath';
+    k.querySelector('small').textContent = (k.dataset.lab ? k.dataset.lab + ' · ' : '') + hz(f) + ' Hz';
+    k.setAttribute('aria-pressed', Math.abs(S.freq - f) < 0.006 && (breath ? S.mode === 'breath' : S.mode !== 'breath'));
+  });
+}
+
+/* ---------------------------------------------------------------- 9. INFO SHEET */
 var WORD = { C: 'Certain', L: 'Likely', U: 'Uncertain' };
 function showInfo(kind, id) {
   var x = NS.info(kind, id); if (!x) return;
+  (x.heads || ['What it is', 'Used for', 'How to use', 'Evidence']).forEach(function (h, i) { $('#iH' + (i + 1)).textContent = h; });
   $('#iTitle').textContent = x.title; $('#iWhat').textContent = x.what; $('#iUse').textContent = x.use; $('#iHow').textContent = x.how;
   $('#iBadge').textContent = WORD[x.ev[0]]; $('#iBadge').className = 'badge ' + x.ev[0]; $('#iEv').textContent = x.ev[1];
   $('#iSrc').textContent = x.credit || 'Not a treatment. A study and rest aid.';
@@ -559,7 +638,7 @@ function showInfo(kind, id) {
 $('#iClose').onclick = function () { var d = $('#info'); if (d.close) d.close(); else d.removeAttribute('open'); };
 $('#info').addEventListener('click', function (e) { if (e.target === this) this.close(); });
 
-/* ---------------------------------------------------------------- 9. GUIDE, NAVIGATION, BOOT */
+/* ---------------------------------------------------------------- 10. GUIDE, NAVIGATION, BOOT */
 function buildGuide() {
   NS.GUIDE.forEach(function (sec) {
     $('#guide').appendChild(el('p', 'cap', sec[0]));
@@ -571,17 +650,18 @@ function theme() {
   if (S.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', S.theme);
   Array.prototype.forEach.call($('#theme').children, function (b) { b.setAttribute('aria-pressed', b.dataset.t === S.theme); });
 }
+var VIEWS = ['tone', 'lib', 'amb', 'shastra', 'guide'];
 function go(v) {
   S.view = v; save();
-  ['tone', 'lib', 'amb', 'guide'].forEach(function (n) { $('#v-' + n).hidden = n !== v; });
+  VIEWS.forEach(function (n) { $('#v-' + n).hidden = n !== v; });
   Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-pressed', b.dataset.v === v); });
   ui();
 }
 Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { go(b.dataset.v); }; });
-function ui() { lcd(); toneUI(); libUI(); ambUI(); if (playing || ambOn) media(); }
+function ui() { lcd(); toneUI(); libUI(); ambUI(); shastraUI(); if (playing || ambOn) media(); }
 
-buildTone(); buildLib(); buildAmb(); buildGuide(); theme();
-go(['tone', 'lib', 'amb', 'guide'].indexOf(S.view) >= 0 ? S.view : 'tone');
+buildTone(); buildLib(); buildAmb(); buildShastra(); buildGuide(); theme();
+go(VIEWS.indexOf(S.view) >= 0 ? S.view : 'tone');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>

@@ -55,6 +55,35 @@ Every **i** sheet in the app carries one label: Certain, Likely or Uncertain. Th
 | Chakra tones are a traditional mapping with two rival sets | Uncertain | Tradition only |
 | 128, 256, 512 Hz forks, 1 kHz reference and the 4 kHz notch are standard clinical references | Certain | Standard clinical teaching |
 
+## Sound in the texts (the Shastra tab)
+
+Finding: none of the texts gives a frequency in hertz. They treat pitch as relative, taught by ear.
+
+| Claim | Label | Source |
+| --- | --- | --- |
+| Rigveda 1.164.45 says speech has four quarters and people speak the fourth. The names para, pashyanti, madhyama, vaikhari are later | Certain | [Rigveda 1.164.45 with Sayana](https://www.wisdomlib.org/hinduism/book/rig-veda-english-translation/d/doc830788.html), [Desnitskaya 2025](https://journals.eco-vector.com/1811-8062/article/view/641612) |
+| Taittiriya Upanishad 1.2 lists six parts of pronunciation: letter, pitch, length, force, evenness, flow | Certain | [Shiksha, overview with the verse](https://wikipedia.com/wiki/Siksa) |
+| Paniniya Shiksha: breath in the chest gives the low tone, throat the middle, head the high. Seven notes are derived from the three accents | Certain | [Paniniya Shiksha, translation](https://dav.splrarebooks.com/collection/view/Paniniyashiksha), [INFLIBNET lesson on Shiksha](https://ebooks.inflibnet.ac.in/icp05/?p=51) |
+| Three Vedic accents exist. What they sounded like originally is debated | Likely | [Britannica, South Asian arts: Antiquity](https://www.britannica.com/art/South-Asian-arts/Antiquity), [Vedic accent](https://en.wikipedia.org/wiki/Vedic_accent) |
+| Natya Shastra counts 22 shrutis (4, 3, 2, 4, 4, 3, 2) and gives no ratios. The ear is the judge | Certain | [Kak, The Idea of 22 Shrutis](https://www.ece.lsu.edu/kak/shruti.pdf), [Britannica, classical period](https://www.britannica.com/art/South-Asian-arts/The-classical-period) |
+| The 22 ratios used in the app are a modern reconstruction | Uncertain | [Shruti (music)](https://en.wikipedia.org/wiki/Shruti_(music)) |
+| Nada Bindu Upanishad 33 to 35 lists the inner sounds from ocean and drum to flute, vina and bees | Certain | [Aiyar translation, 1914](https://sacred-texts.com/hin/tmu/tmu31.htm) |
+| Maitri Upanishad 6.22 speaks of two Brahmans, sound and soundless | Certain | [Shabda Brahman](https://en.wikipedia.org/wiki/Shabda_Brahman) |
+| Prashna Upanishad 5 treats Om of one, two and three measures | Certain | [Max Mueller translation](https://www.intratext.com/IXT/ENG0070/_P9K.HTM) |
+| Valmiki Ramayana, Kishkindha 3.28 to 3.33: Rama describes Hanuman's speech as Veda trained, from chest and throat, in the middle tone. Some manuscripts lack these verses | Certain | [valmikiramayan.net, Kishkindha sarga 3](https://valmikiramayan.net/utf8/kish/sarga3/kishkindhasans3.htm) |
+| Sangita Ratnakara defines nada and its struck and unstruck kinds | Certain | [Sangita Ratnakara](https://en.wikipedia.com/wiki/Sangita_Ratnakara) |
+| Gita, Upanishad and Chalisa lines are quoted from the standard texts. Meanings are paraphrases | Certain | Standard editions |
+
+## Chanting research
+
+| Claim | Label | Source |
+| --- | --- | --- |
+| Mantra recitation slowed breathing to about 6 a minute in 23 adults and raised baroreflex sensitivity | Likely | [Bernardi 2001, BMJ](https://pmc.ncbi.nlm.nih.gov/articles/PMC61046) |
+| Chanting Om aloud deactivated limbic areas on fMRI in 12 volunteers | Uncertain | [Int J Yoga 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3099099) |
+| Five minutes of Om chanting raised parasympathetic HRV measures | Uncertain | [PubMed 35444369](https://pubmed.ncbi.nlm.nih.gov/35444369/) |
+| Vedic pandits had over 10 percent more grey matter than matched controls. Cross-sectional | Likely association | [Hartzell 2016, NeuroImage](https://collaborate.princeton.edu/en/publications/brains-of-verbal-memory-specialists-show-anatomical-differences-i/), [Scientific American](https://www.scientificamerican.com/blog/observations/a-neuroscientist-explores-the-sanskrit-effect/) |
+| Hanuman Chalisa recitation has almost no controlled research | Uncertain | Literature search, Nov 2026 |
+
 ## Left out
 
 Rife frequencies, "DNA repair" protocols and disease-specific frequency lists are not in the app. They have no evidence and are sold as cures.

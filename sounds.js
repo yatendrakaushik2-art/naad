@@ -8,6 +8,7 @@
  *   LIBRARY          every tone family (brainwave beats, Solfeggio, tunings, chakra, planets, clinical).
  *   TYPES, SHAPES    the four tone types and four waveforms.
  *   GUIDE            the listening guide shown in Naad.
+ *   SHASTRA          what the Vedas, Upanishads, Gita and Ramayana say about sound, and the sounds that follow.
  *   info(kind, id)   the text behind each "i" button: what it is, what it is used for,
  *                    how to use it, and how strong the evidence is.
  *   create(ctx, dest, base)   ambience mixer. Loads a recording on first use.
@@ -107,7 +108,11 @@
       how: 'Works on a speaker. ' + BEAT_HOW },
     { id: 'isochronic', name: 'Isochronic', what: 'One tone switched on and off at the beat rate. A sharp, even pulse.',
       use: 'The same aims as binaural beats. The only type that carries 40 Hz clearly.', ev: ['U', 'Barely studied. In one review of 17 entrainment studies only 2 used isochronic tones.'],
-      how: 'Works on a speaker. Some people find the pulsing tiring, so start with 10 minutes. ' + BEAT_HOW }
+      how: 'Works on a speaker. Some people find the pulsing tiring, so start with 10 minutes. ' + BEAT_HOW },
+    { id: 'breath', name: 'Breath pace', what: 'One tone that swells for 5 seconds and fades for 5. One rise and fall is one breath, 6 a minute.',
+      use: 'Pacing japa or slow breathing before study.',
+      ev: ['L', 'In a BMJ study of 23 adults, mantra recitation slowed breathing to about 6 a minute and improved baroreflex sensitivity. The gain comes from the pace, not the pitch.'],
+      how: 'Breathe in as the tone rises, out as it falls. 5 to 10 minutes. Stop if you feel light headed.' }
   ];
 
   var SHAPES = [
@@ -173,6 +178,7 @@
     ['Quick start', ['Tone tab: set a frequency, choose a type and a shape, press Play.',
                      'Library tab: tap any preset. The i beside it says what it is and how sure the evidence is.',
                      'Ambience tab: tap a sound to add it to the mix. It plays with or without a tone.',
+                     'Shastra tab: what the Vedas, Upanishads, Gita and Ramayana say about sound, kept apart from the modern research.',
                      'Timer stops everything when it runs out.']],
     ['How loud, how long', ['Certain: the WHO safe listening limit is 80 dB for up to 40 hours a week. At 90 dB it drops to 4 hours a week.',
                      'Normal talk is about 60 dB. Stay below that. If someone speaking normally next to you is hard to hear, turn it down.',
@@ -192,6 +198,7 @@
   /* The text behind every "i" button. kind: 'amb' | 'type' | 'shape' | family id. */
   function info(kind, id) {
     var x, fam, it, b;
+    if (kind === 'om' || kind === 'svara' || kind === 'accent' || kind === 'shruti' || kind === 'text' || kind === 'study') return shInfo(kind, id);
     if (kind === 'amb') {
       x = SCENES.filter(function (s) { return s.id === id; })[0]; if (!x) return null;
       return { title: x.name, what: x.what, use: x.use, how: x.noise ? HOW.noise : HOW.amb, ev: EV[x.ev], credit: x.credit };
@@ -220,6 +227,198 @@
     }
     return { title: fmtHz(it[0]) + ' ' + it[1], what: it[2], use: fam.id === 'clinic' ? 'Bedside testing and calibration.' : 'Meditation, chanting and rest, by tradition.',
              how: fam.how, ev: it[3] || fam.ev };
+  }
+
+  /* ------------------------------------------------------------------ 2b. SHASTRA: SOUND IN THE TEXTS */
+
+  /*
+   * What the Vedas, Upanishads, Gita, Ramayana and the old sound manuals say about sound,
+   * and the few playable sounds that follow from them honestly. No text gives a number in hertz,
+   * so every pitch here is a ratio above the listener's own Sa.
+   */
+  var SH_HOW = 'Set your Sa first. Hum with the tone until your voice and the tone stop wavering against each other. Low volume. Triangle shape is easier to hear on a phone speaker.';
+  var SVARA_EV = ['L', 'The seven names are Certain: they are in the Naradiya Shiksha and the Natya Shastra. The ratio is the modern just intonation value. The old texts fix a note by ear and by its count of shrutis, never by a ratio.'];
+  var ACCENT_EV = ['L', 'The three accents are Certain: Panini defines them (Ashtadhyayi 1.2.29 to 31) and Rigveda manuscripts mark them. The steps used here follow the common South Indian recitation heard today. How the accent sounded in Vedic times is still debated.'];
+  var SHRUTI_EV = ['U', 'The Natya Shastra counts 22 shrutis but gives no ratios and no string lengths. Bharata says the ear decides. These ratios are a modern reconstruction, and scholars do not agree on it.'];
+  var TEXT_OK = 'The text says this.';
+
+  var SHASTRA = {
+    note: 'No scripture gives a frequency in hertz. The texts speak of Om, of pitch as low, middle and high, of length counted in matras, of metre, and of repetition. So the sounds here are tuned from your own Sa, the way the tradition does it. Numbers sold as the Vedic frequency (432 Hz, 136.1 Hz, 7.83 Hz) are modern. Certain.',
+    sa: [[130.81, 'C'], [138.59, 'C#'], [207.65, 'G#'], [220, 'A']],
+    om: [
+      { id: 'drone', name: 'Om drone', sub: 'A steady Sa', mode: 'pure',
+        what: 'A steady tone at your Sa to chant Om against. The texts fix no pitch for Om. Any note you can hold with ease is correct.',
+        use: 'Japa of Om, and settling before study.',
+        how: 'Breathe in. Chant A, U, M over one long breath, then rest in the silence after it, as the Mandukya Upanishad describes. 10 to 15 minutes.',
+        ev: ['L', 'Small studies only. Five minutes of loud Om chanting raised parasympathetic heart rhythm measures, and a 12 person brain scan study showed calmer limbic areas. The pitch itself has not been tested.'] },
+      { id: 'breath', name: 'Om with breath', sub: '6 breaths a minute', mode: 'breath',
+        what: 'The same Sa, swelling for 5 seconds and fading for 5. One rise and fall is one breath.',
+        use: 'Keeping japa at the pace that mantra recitation settles into on its own.',
+        how: 'Breathe in as the tone rises. Chant or breathe out as it falls. That is 6 breaths a minute. Stop if you feel light headed.',
+        ev: ['L', 'In a BMJ study of 23 adults, reciting a mantra slowed breathing to about 6 a minute and improved baroreflex sensitivity. The gain comes from the pace of breathing, not from a pitch.'] }
+    ],
+    // id, short name, full name, ratio top, ratio bottom, the animal call the Naradiya Shiksha gives it
+    svara: [['sa', 'Sa', 'Shadja', 1, 1, 'the peacock'], ['re', 'Re', 'Rishabha', 9, 8, 'the bull'], ['ga', 'Ga', 'Gandhara', 5, 4, 'the goat'],
+            ['ma', 'Ma', 'Madhyama', 4, 3, 'the heron'], ['pa', 'Pa', 'Panchama', 3, 2, 'the cuckoo in spring'], ['dha', 'Dha', 'Dhaivata', 5, 3, 'the horse'],
+            ['ni', 'Ni', 'Nishada', 15, 8, 'the elephant'], ['sa2', 'Upper Sa', 'Tara Shadja', 2, 1, 'the peacock, an octave up']],
+    accent: [['anu', 'Anudatta', 'Not raised. The low tone before the accent.', 8, 9], ['uda', 'Udatta', 'Raised. The main accent, sung on the middle tone.', 1, 1],
+             ['sva', 'Svarita', 'Sounded. The tone after the accent, a step above.', 16, 15]],
+    // position, modern note label, ratio
+    shruti: [[1, 'Sa', 1, 1], [2, 'Re komal, low', 256, 243], [3, 'Re komal, high', 16, 15], [4, 'Re, low', 10, 9], [5, 'Re, high', 9, 8],
+             [6, 'Ga komal, low', 32, 27], [7, 'Ga komal, high', 6, 5], [8, 'Ga, low', 5, 4], [9, 'Ga, high', 81, 64], [10, 'Ma, low', 4, 3],
+             [11, 'Ma, high', 27, 20], [12, 'Ma tivra, low', 45, 32], [13, 'Ma tivra, high', 729, 512], [14, 'Pa', 3, 2], [15, 'Dha komal, low', 128, 81],
+             [16, 'Dha komal, high', 8, 5], [17, 'Dha, low', 5, 3], [18, 'Dha, high', 27, 16], [19, 'Ni komal, low', 16, 9], [20, 'Ni komal, high', 9, 5],
+             [21, 'Ni, low', 15, 8], [22, 'Ni, high', 243, 128]],
+    texts: [
+      { id: 'rv', ref: 'Rigveda 1.164.45', title: 'Four quarters of speech',
+        sk: 'चत्वारि वाक्परिमिता पदानि तानि विदुर्ब्राह्मणा ये मनीषिणः।\nगुहा त्रीणि निहिता नेङ्गयन्ति तुरीयं वाचो मनुष्या वदन्ति॥',
+        mean: 'Speech is measured in four quarters. The wise know them. Three are kept hidden and do not stir. People speak only the fourth.',
+        sound: 'Audible sound is a quarter of speech. The rest is silent. Later teachers named the four para, pashyanti, madhyama and vaikhari.',
+        ev: ['C', TEXT_OK + ' The four names are later. Bhartrihari (5th century) lists three levels, and Sayana (14th century) reads this verse as four. Older readings in the Shatapatha Brahmana and Nirukta differ.'] },
+      { id: 'vak', ref: 'Rigveda 10.71 and 10.125', title: 'Speech as a goddess',
+        sk: 'अहं राष्ट्री संगमनी वसूनां चिकितुषी प्रथमा यज्ञियानाम्।',
+        mean: 'Hymn 10.125 is spoken by Vak, speech herself: I am the queen, the gatherer of riches, the knowing one, first among those worthy of worship. Hymn 10.71 tells how the first seers gave names to things.',
+        sound: 'The oldest layer treats sound as a power in its own right, before any theory of pitch.', ev: ['C', TEXT_OK] },
+      { id: 'tait', ref: 'Taittiriya Upanishad 1.2 and 1.8 (Krishna Yajurveda)', title: 'Six parts of right sound',
+        sk: 'शीक्षां व्याख्यास्यामः। वर्णः स्वरः। मात्रा बलम्। साम सन्तानः।\nओमिति ब्रह्म। ओमितीदं सर्वम्।',
+        mean: 'We will explain pronunciation: the letter, the pitch, the length, the force, the evenness, the flow. And later: Om is Brahman. Om is all this.',
+        sound: 'The first checklist for chanting. Pitch (svara) is one of six things to get right, with length and evenness beside it. Nothing is given as a number.', ev: ['C', TEXT_OK] },
+      { id: 'isha', ref: 'Yajurveda 40.17 (Isha Upanishad 17)', title: 'Om at the last breath',
+        sk: 'वायुरनिलममृतमथेदं भस्मान्तं शरीरम्।\nॐ क्रतो स्मर कृतं स्मर क्रतो स्मर कृतं स्मर॥',
+        mean: 'Let breath join the deathless wind and this body end in ash. Om. Mind, remember. Remember what was done.',
+        sound: 'Om stands inside the Samhita itself, joined to the breath.', ev: ['C', TEXT_OK] },
+      { id: 'chand', ref: 'Chandogya Upanishad 1.1.1 to 1.1.3 (Samaveda)', title: 'Om is the high chant',
+        sk: 'ओमित्येतदक्षरमुद्गीथमुपासीत।',
+        mean: 'Meditate on the syllable Om as the udgitha, the high chant. The essence of beings is earth, of earth water, of water plants, of plants a person, of a person speech, of speech the Rik, of the Rik the Saman, of the Saman the udgitha.',
+        sound: 'Sung sound is placed above spoken sound. The Samaveda is the Rigveda set to melody.', ev: ['C', TEXT_OK] },
+      { id: 'saman', ref: 'Samaveda practice, Naradiya Shiksha, Paniniya Shiksha 12', title: 'Three accents become seven notes',
+        mean: 'The Rigveda is recited on three pitches. Saman singing uses seven. The Naradiya Shiksha names the seven and ties each to a call: peacock Sa, bull Re, goat Ga, heron Ma, cuckoo Pa, horse Dha, elephant Ni. The Paniniya Shiksha says Ni and Ga come from udatta, Re and Dha from anudatta, and Sa, Ma, Pa from svarita.',
+        sound: 'Pitch is taught by ear and by nature, never by a number. This is the root of the seven svaras on this page.',
+        ev: ['L', 'The teaching is Certain. Verse numbers and a few of the animals differ between editions.'] },
+      { id: 'mand', ref: 'Mandukya Upanishad 1 to 12 (Atharvaveda)', title: 'A, U, M and the silence',
+        sk: 'ओमित्येतदक्षरमिदं सर्वम्।',
+        mean: 'Om, this syllable, is all this. A is the waking state, U is dream, M is deep sleep. The fourth has no measure. It is silent, and it is the Self.',
+        sound: 'Om has three sounded parts and a fourth that is silence. The pause after the chant is part of the chant.', ev: ['C', TEXT_OK] },
+      { id: 'prashna', ref: 'Prashna Upanishad 5.1 to 5.7 (Atharvaveda)', title: 'One, two or three measures',
+        mean: 'A student asks what one gains by meditating on Om until death. The answer: Om of one measure brings a quick return to this world, two measures the world of the moon, and all three measures joined lead beyond return.',
+        sound: 'Length matters. The full Om is three measures, held without a break.', ev: ['C', TEXT_OK] },
+      { id: 'mund', ref: 'Mundaka Upanishad 2.2.4 (Atharvaveda)', title: 'Om is the bow',
+        sk: 'प्रणवो धनुः शरो ह्यात्मा ब्रह्म तल्लक्ष्यमुच्यते।\nअप्रमत्तेन वेद्धव्यं शरवत्तन्मयो भवेत्॥',
+        mean: 'Om is the bow, the self is the arrow, Brahman is the target. Hit it without distraction, and become one with it as the arrow does.',
+        sound: 'Sound is a tool for one pointed attention. That is the use the texts care about.', ev: ['C', TEXT_OK] },
+      { id: 'katha', ref: 'Katha Upanishad 1.2.15 to 1.2.16 (Krishna Yajurveda)', title: 'The word all Vedas declare',
+        sk: 'एतद्ध्येवाक्षरं ब्रह्म एतद्ध्येवाक्षरं परम्।\nएतद्ध्येवाक्षरं ज्ञात्वा यो यदिच्छति तस्य तत्॥',
+        mean: 'The word that all the Vedas declare, I tell you briefly: it is Om. This syllable is Brahman. This syllable is the highest.',
+        sound: 'One syllable is held to carry the whole teaching.', ev: ['C', TEXT_OK] },
+      { id: 'maitri', ref: 'Maitri Upanishad 6.22 (Krishna Yajurveda)', title: 'Sound and the soundless',
+        sk: 'द्वे वाव ब्रह्मणी अभिध्येये शब्दश्चाशब्दश्च।\nअथ शब्देनैवाशब्दमाविष्क्रियते।',
+        mean: 'There are two Brahmans to meditate on: sound and the soundless. By sound alone the soundless is revealed. Those who close the ears with the thumbs hear the sound in the space of the heart, likened to rivers, a bell, a bronze vessel, a wheel, frogs, rain, and speech in a still place.',
+        sound: 'First use of the idea of Shabda Brahman. Sound is the way in, silence is the goal.',
+        ev: ['L', TEXT_OK + ' The list of seven likenesses varies a little between translations.'] },
+      { id: 'nada', ref: 'Nada Bindu Upanishad 31 to 41', title: 'The inner sounds',
+        mean: 'Sitting still, the yogi listens for the inner sound in the right ear. At first it is like the ocean, clouds, a kettle drum, a waterfall. In the middle like a drum, a bell, a horn. At the end like tinkling bells, a flute, a vina, bees. The mind that rests in it stops running after the senses.',
+        sound: 'This is anahata nada, the unstruck sound, heard in silence. The app is named after it. Ocean, bell, flute and the hum of bees are the nearest outer sounds.', ev: ['C', TEXT_OK] },
+      { id: 'yoga', ref: 'Yoga Sutra 1.27 to 1.28', title: 'Repeat it and hold its meaning',
+        sk: 'तस्य वाचकः प्रणवः। तज्जपस्तदर्थभावनम्।',
+        mean: 'His name is Om. Repeat it, and dwell on what it means.',
+        sound: 'Japa is repetition with attention. Sound alone is half of it.', ev: ['C', TEXT_OK] },
+      { id: 'bg7', ref: 'Bhagavad Gita 7.8', title: 'I am the sound in space',
+        sk: 'रसोऽहमप्सु कौन्तेय प्रभास्मि शशिसूर्ययोः।\nप्रणवः सर्ववेदेषु शब्दः खे पौरुषं नृषु॥',
+        mean: 'I am the taste in water, the light of the moon and sun, Om in all the Vedas, sound in space, and manhood in men.',
+        sound: 'Sound is named as the quality of space (akasha), and Om as the essence of the Vedas.', ev: ['C', TEXT_OK] },
+      { id: 'bg8', ref: 'Bhagavad Gita 8.12 to 8.13', title: 'Om with the breath gathered',
+        sk: 'सर्वद्वाराणि संयम्य मनो हृदि निरुध्य च।\nमूर्ध्न्याधायात्मनः प्राणमास्थितो योगधारणाम्॥\nओमित्येकाक्षरं ब्रह्म व्याहरन्मामनुस्मरन्।\nयः प्रयाति त्यजन्देहं स याति परमां गतिम्॥',
+        mean: 'Closing the gates of the body, holding the mind in the heart and the breath at the crown, steady in yoga, saying the one syllable Om and remembering Me: one who leaves the body so reaches the highest goal.',
+        sound: 'Om is tied to posture, breath and remembrance together. It is a practice, not a tone to play.', ev: ['C', TEXT_OK] },
+      { id: 'bg10', ref: 'Bhagavad Gita 10.22, 10.25, 10.35', title: 'Saman, the one syllable, japa, Gayatri',
+        sk: 'वेदानां सामवेदोऽस्मि।\nगिरामस्म्येकमक्षरम्। यज्ञानां जपयज्ञोऽस्मि।\nबृहत्साम तथा साम्नां गायत्री छन्दसामहम्।',
+        mean: 'Of the Vedas I am the Samaveda. Of words I am the one syllable. Of offerings I am japa. Of chants I am the Brihat Saman, and of metres the Gayatri.',
+        sound: 'Krishna chooses the sung Veda, the single syllable, quiet repetition and a metre of 24 syllables. Melody, brevity, repetition and rhythm.', ev: ['C', TEXT_OK] },
+      { id: 'bg17', ref: 'Bhagavad Gita 17.15 and 17.23 to 17.24', title: 'Discipline of speech. Om Tat Sat',
+        sk: 'अनुद्वेगकरं वाक्यं सत्यं प्रियहितं च यत्।\nस्वाध्यायाभ्यसनं चैव वाङ्मयं तप उच्यते॥\nॐ तत्सदिति निर्देशो ब्रह्मणस्त्रिविधः स्मृतः।',
+        mean: 'Words that do not wound, that are true, kind and helpful, and steady daily recitation: this is the discipline of speech. Om Tat Sat is the threefold name of Brahman, so every act of offering, giving and discipline begins with Om.',
+        sound: 'The Gita cares more about what speech does than how it is pitched. Daily recitation is itself counted as tapas.', ev: ['C', TEXT_OK] },
+      { id: 'ram', ref: 'Valmiki Ramayana, Kishkindha Kanda 3.28 to 3.33', title: 'Rama on Hanuman’s voice',
+        sk: 'उरःस्थं कण्ठगं वाक्यं वर्तते मध्यमे स्वरे।',
+        mean: 'Rama tells Lakshmana: no one could speak like this without training in the Rig, Yajur and Sama Vedas. His words are neither too many nor unclear, neither slow nor rushed. They rise from the chest and the throat and stay in the middle tone. Speech that sounds from the three places would win over even an enemy with his sword raised.',
+        sound: 'A full description of a trained voice: three resonance places (chest, throat, head), middle pitch, even pace. It matches the Shiksha manuals.',
+        ev: ['C', TEXT_OK + ' Some manuscripts do not carry these verses.'] },
+      { id: 'manas', ref: 'Ramcharitmanas, Bal Kanda, doha 21', title: 'The Name on the tongue',
+        sk: 'राम नाम मनिदीप धरु जीह देहरीं द्वार।\nतुलसी भीतर बाहेरहुँ जौं चाहसि उजिआर॥',
+        mean: 'Tulsidas says: set the jewel lamp of Rama’s name on the doorstep of the tongue, if you want light both inside and outside.',
+        sound: 'The whole praise of the Name is about repetition, not pitch. The poem itself moves in chaupai lines of 16 matras and doha lines of 13 and 11, which gives it its steady walking beat.', ev: ['C', TEXT_OK] },
+      { id: 'chalisa', ref: 'Hanuman Chalisa', title: 'Forty verses of japa',
+        sk: 'नासै रोग हरै सब पीरा। जपत निरंतर हनुमत बीरा॥',
+        mean: 'Illness ends and every pain goes for one who keeps repeating the name of brave Hanuman. Elsewhere it promises freedom to one who recites it a hundred times.',
+        sound: 'Two dohas, forty chaupais, one closing doha. Each chaupai line has 16 matras, so it is chanted on an even four beat pulse. The text asks for steady repetition. It names no pitch and no frequency.',
+        ev: ['C', TEXT_OK + ' Whether recitation changes health has almost no trial evidence.'] },
+      { id: 'panini', ref: 'Paniniya Shiksha 6 to 10', title: 'How the voice is made',
+        mean: 'The self gathers a meaning with the intellect and moves the mind to speak. The mind strikes the fire of the body, and the fire drives the breath. Breath moving in the chest gives the low tone (mandra), in the throat the middle tone, in the head the high tone (tara).',
+        sound: 'Three registers from three places in the body. This is why chanting is taught as low, middle and high, and why the same teaching appears in the Ramayana verse above.', ev: ['C', TEXT_OK] },
+      { id: 'natya', ref: 'Natya Shastra, chapter 28', title: 'Seven notes, twenty-two shrutis',
+        mean: 'Bharata names the seven svaras and counts the shrutis in each: Sa 4, Ri 3, Ga 2, Ma 4, Pa 4, Dha 3, Ni 2. He shows the shruti by ear, on two vinas tuned alike, lowering one string by step.',
+        sound: 'The octave is 22 steps of hearing. Bharata gives no ratio and no string length. The ear is the judge.', ev: ['C', TEXT_OK] },
+      { id: 'ratna', ref: 'Sangita Ratnakara 1.3 (13th century)', title: 'Nada, struck and unstruck',
+        sk: 'नकारं प्राणनामानं दकारमनलं विदुः।\nजातः प्राणाग्निसंयोगात्तेन नादोऽभिधीयते॥',
+        mean: 'Na is known as breath and da as fire. Born from the meeting of breath and fire, it is called nada. Nada is of two kinds: anahata, the unstruck sound that sages meditate on, and ahata, the struck sound, which pleases people and is the ground of music.',
+        sound: 'The source of the word Naad as this app uses it. The 22 shrutis are placed in three registers: heart, throat and head.',
+        ev: ['C', TEXT_OK + ' This is a music treatise, not scripture.'] },
+      { id: 'hatha', ref: 'Hatha Yoga Pradipika, chapter 4 (15th century)', title: 'Listening as a practice',
+        mean: 'Nada anusandhana, steady listening to the inner sound, is praised as the best of the ways to still the mind. The sound passes through four stages, from loud to very fine.',
+        sound: 'A method, not a tone: sit, close the ears, and listen. The same teaching as the Nada Bindu Upanishad.',
+        ev: ['L', TEXT_OK + ' Verse numbers differ between editions.'] },
+      { id: 'chakra', ref: 'Shat Chakra Nirupana (16th century)', title: 'Seed syllables, not hertz',
+        mean: 'Each of the six centres has a seed syllable: Lam, Vam, Ram, Yam, Ham and Om.',
+        sound: 'The tradition gives each chakra a syllable to chant. The tables that give each chakra a frequency in hertz are from the 20th century.', ev: ['C', TEXT_OK] }
+    ],
+    studies: [
+      { id: 'six', ref: 'Bernardi and others, BMJ 2001', title: 'Six breaths a minute',
+        mean: 'In 23 healthy adults, reciting a mantra slowed breathing from about 14 to about 6 breaths a minute. Heart rhythm swings grew stronger and baroreflex sensitivity rose.',
+        sound: 'Chant so that one line takes one slow breath of about 10 seconds. The Om with breath sound on this page keeps that pace.',
+        ev: ['L', 'One small study, but slow paced breathing has wider support. The benefit comes from the breathing pace, not from any pitch.'] },
+      { id: 'fmri', ref: 'NIMHANS pilot study, Int J Yoga 2011', title: 'Om and the limbic system',
+        mean: 'In 12 volunteers, chanting Om aloud quietened limbic areas on fMRI, including the right amygdala. Saying a plain "ssss" did not.',
+        sound: 'Chant aloud, so that the M hums in the ears and chest. Listening alone was not what they tested.',
+        ev: ['U', 'A pilot study of 12 people. It measured a scan, not an outcome.'] },
+      { id: 'hrv', ref: 'Int J Yoga 2022 (PubMed 35444369)', title: 'Five minutes of Om',
+        mean: 'Five minutes of loud Om chanting raised the high frequency part of heart rate variability, a sign of parasympathetic activity. The effect was clearer in experienced yoga practitioners.',
+        sound: 'Five minutes is enough to begin. Practice makes the effect stronger.', ev: ['U', 'Small, short and without a strong control.'] },
+      { id: 'pandit', ref: 'Hartzell and others, NeuroImage 2016', title: 'Vedic memorisers',
+        mean: '21 pandits who had memorised the Yajurveda from childhood had over 10 percent more grey matter across both hemispheres than 21 matched controls.',
+        sound: 'This is about years of exact recitation from memory. It says nothing about listening to a frequency.',
+        ev: ['L', 'A real difference between the groups. The study looked once, so it cannot prove that recitation caused it.'] },
+      { id: 'hc', ref: 'Literature search, November 2026', title: 'Hanuman Chalisa trials',
+        mean: 'There is almost no controlled research. One small report describes lower pulse and blood pressure after ten minutes.',
+        sound: 'Recite it for its own sake. For a body effect, keep the pace even and the breath slow.', ev: ['U', 'Too little research to say anything.'] }
+    ]
+  };
+
+  function shFind(list, id) { return list.filter(function (x) { return (x.id || x[0]) == id; })[0]; }
+  function shInfo(kind, id) {
+    var x, t;
+    if (kind === 'om') { x = shFind(SHASTRA.om, id); return x && { title: x.name, what: x.what, use: x.use, how: x.how, ev: x.ev }; }
+    if (kind === 'svara') {
+      x = shFind(SHASTRA.svara, id); if (!x) return null;
+      return { title: x[1] + ', ' + x[2], what: x[2] + ' sits at ' + x[3] + '/' + x[4] + ' of your Sa. The Naradiya Shiksha likens it to the call of ' + x[5] + '.',
+               use: 'The seven svaras are the frame of Saman singing and of every raga. Sa and Pa never move.', how: SH_HOW, ev: SVARA_EV };
+    }
+    if (kind === 'accent') {
+      x = shFind(SHASTRA.accent, id); if (!x) return null;
+      return { title: x[1], what: x[2] + ' Played here at ' + x[3] + '/' + x[4] + ' of your Sa.',
+               use: 'Vedic recitation. Every syllable of the Rigveda carries one of the three.', how: 'Listen to the three in order: low, middle, high. Then recite a line you know on those three tones. ' + SH_HOW, ev: ACCENT_EV };
+    }
+    if (kind === 'shruti') {
+      x = shFind(SHASTRA.shruti, id); if (!x) return null;
+      return { title: 'Shruti ' + x[0] + ', ' + x[1], what: 'Step ' + x[0] + ' of 22 in the octave, at ' + x[2] + '/' + x[3] + ' of your Sa. The Sangita Ratnakara gives each shruti a name, from Tivra to Kshobhini.',
+               use: 'Fine tuning of a raga. Two shrutis of one note differ by a comma, which a trained ear hears.', how: 'Play two neighbours one after the other and listen for the small shift. ' + SH_HOW, ev: SHRUTI_EV };
+    }
+    if (kind === 'text' || kind === 'study') {
+      t = shFind(kind === 'text' ? SHASTRA.texts : SHASTRA.studies, id); if (!t) return null;
+      return { title: t.title, what: t.ref + (t.sk ? '\n' + t.sk : ''), use: t.mean, how: t.sound, ev: t.ev,
+               heads: kind === 'text' ? ['Source', 'Meaning', 'What it tells about sound', 'How sure'] : ['Study', 'Finding', 'How to use it', 'Evidence'],
+               credit: kind === 'text' ? 'Meanings are plain paraphrases, not word for word translations.' : 'Not a treatment. A study and rest aid.' };
+    }
+    return null;
   }
 
   /* ------------------------------------------------------------------ 3. NOISE COLOURS */
@@ -326,7 +525,7 @@
 
   /*
    * createTone(ctx, dest) -> tone
-   *   set({freq, mode, beat, wave, vol})   mode: pure | binaural | monaural | isochronic
+   *   set({freq, mode, beat, wave, vol})   mode: pure | binaural | monaural | isochronic | breath
    *                                        wave: sine | triangle | square | sawtooth
    *   on(bool), isOn()
    * Older callers pass {freq, beat, vol} with no mode: beat > 0 then means binaural.
@@ -334,6 +533,7 @@
   function createTone(ctx, dest) {
     var master = ctx.createGain(); master.gain.value = 0; master.connect(dest);
     var cfg = { freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5 }, playing = false, n = null, built = '';
+    var BREATH_HZ = 0.1;                                   // six breaths a minute
     var WAVE_GAIN = { sine: 1, triangle: 1.15, square: 0.5, sawtooth: 0.6 };
     function ear(f) { return f < 60 ? 2.2 : f < 120 ? 1.7 : f < 250 ? 1.3 : f < 1200 ? 1 : f < 3000 ? 0.75 : 0.5; }   // rough equal loudness
     function level() { return cfg.vol * cfg.vol * 0.42 * ear(cfg.freq) * (WAVE_GAIN[cfg.wave] || 1); }
@@ -357,6 +557,10 @@
       } else {
         var g = ctx.createGain(); all.push(g);
         o.l = osc(cfg.freq); o.l.connect(g); g.connect(mg, 0, 0); g.connect(mg, 0, 1);
+        if (cfg.mode === 'breath') {                      // slow swell: 5 s up, 5 s down
+          var dep = ctx.createGain(); dep.gain.value = 0.45; g.gain.value = 0.55;
+          o.lfo = osc(BREATH_HZ, 'sine'); o.lfo.connect(dep); dep.connect(g.gain); all.push(dep);
+        }
         if (cfg.mode === 'isochronic') {                  // gate the tone with a soft-edged pulse so it does not click
           var sh = ctx.createWaveShaper(), c = new Float32Array(257), i;
           for (i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 5) * 0.5;
@@ -376,7 +580,7 @@
         n.o.l.frequency.setTargetAtTime(left(), t, 0.03); n.o.r.frequency.setTargetAtTime(right(), t, 0.03);
       } else {
         n.o.l.frequency.setTargetAtTime(cfg.freq, t, 0.03);
-        if (n.o.lfo) n.o.lfo.frequency.setTargetAtTime(cfg.beat, t, 0.03);
+        if (n.o.lfo) n.o.lfo.frequency.setTargetAtTime(cfg.mode === 'breath' ? BREATH_HZ : cfg.beat, t, 0.03);
       }
     }
     return {
@@ -418,7 +622,7 @@
 
   var solf = LIBRARY[1].items.map(function (i) { return [i[0], i[1]]; });
   window.NaadSound = {
-    GROUPS: GROUPS, SCENES: SCENES, LIBRARY: LIBRARY, TYPES: TYPES, SHAPES: SHAPES, GUIDE: GUIDE,
+    GROUPS: GROUPS, SCENES: SCENES, LIBRARY: LIBRARY, SHASTRA: SHASTRA, TYPES: TYPES, SHAPES: SHAPES, GUIDE: GUIDE,
     info: info, band: function (hz) { return band(hz)[2]; },
     // two short lists kept for older callers
     SOLF: [[136.1, 'Om']].concat(solf.slice(0, 4), [[432, 'Calm tuning']], solf.slice(4)),

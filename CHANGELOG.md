@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.1.0 (2026-11-30)
+
+A Shastra tab: what the old texts say about sound, kept apart from the modern research.
+
+### Added
+- Shastra tab with 25 text cards (Rigveda, Yajurveda, Samaveda and Atharvaveda sources, the Upanishads, Yoga Sutra, Bhagavad Gita, Valmiki Ramayana, Ramcharitmanas, Hanuman Chalisa, Paniniya and Naradiya Shiksha, Natya Shastra, Sangita Ratnakara) and 5 cards on chanting research.
+- Sounds tuned from the listener's own Sa: Om drone, Om with breath, the seven svaras, the three Vedic accents and the 22 shrutis.
+- Tone type "Breath pace": a 10 second swell that paces breathing at 6 a minute.
+- The research finding is stated at the top of the tab: no scripture gives a frequency in hertz.
+
+### Changed
+- Five tabs. The info sheet can carry its own headings (Source, Meaning, What it tells about sound, How sure).
+- Service worker shell cache is `naad-v4`.
+
 ## 3.0.0 (2026-11-30)
 
 The synthesised ambience is replaced by real recordings, the app takes the retro look of Dhyan, and every sound explains itself.

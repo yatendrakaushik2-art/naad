@@ -12,15 +12,16 @@ Naad is a single-page web app. It installs to the phone home screen, works offli
 2. [Tone types and wave shapes](#tone-types-and-wave-shapes)
 3. [The library](#the-library)
 4. [Ambience](#ambience)
-5. [Evidence labels](#evidence-labels)
-6. [Project layout](#project-layout)
-7. [Architecture](#architecture)
-8. [Data model](#data-model)
-9. [Running and testing locally](#running-and-testing-locally)
-10. [Releasing](#releasing)
-11. [Sound credits and licences](#sound-credits-and-licences)
-12. [Design decisions](#design-decisions)
-13. [Known limits](#known-limits)
+5. [Shastra](#shastra)
+6. [Evidence labels](#evidence-labels)
+7. [Project layout](#project-layout)
+8. [Architecture](#architecture)
+9. [Data model](#data-model)
+10. [Running and testing locally](#running-and-testing-locally)
+11. [Releasing](#releasing)
+12. [Sound credits and licences](#sound-credits-and-licences)
+13. [Design decisions](#design-decisions)
+14. [Known limits](#known-limits)
 
 ## What it does
 
@@ -29,6 +30,7 @@ Naad is a single-page web app. It installs to the phone home screen, works offli
 | Tone | Any frequency from 1 to 20000 Hz, four tone types, four wave shapes, level, stop timer |
 | Library | 56 presets in six families, plus your own saved settings |
 | Ambience | 30 real recordings and 7 noise colours that can be mixed, with or without a tone |
+| Shastra | What the Vedas, Upanishads, Gita and Ramayana say about sound, and the sounds that follow from them |
 | Guide | How loud, how long, what the research supports, day or night display |
 
 The display and the two play keys stay on screen on every tab. Tone and ambience are independent: either plays without the other.
@@ -41,6 +43,7 @@ The display and the two play keys stay on screen on every tab. Tone and ambience
 | Binaural | Left ear gets `f - beat/2`, right ear gets `f + beat/2`. The beat is made in the brainstem | Required |
 | Monaural | Both tones mixed first, so the beat is a real wave in the air | No |
 | Isochronic | One tone switched on and off at the beat rate | No |
+| Breath pace | One tone that swells for 5 seconds and fades for 5 | No |
 
 Wave shapes: sine, triangle, square, sawtooth. The shape changes the tone colour only. Square and sawtooth are turned down in code because they sound louder at the same setting.
 
@@ -69,6 +72,26 @@ Recordings: Rain, Heavy rain, Thunderstorm, Rain on window, Rain on tent, River,
 Noise colours, made in code: white, pink, brown, green, grey, blue, violet.
 
 A recording is downloaded the first time it is played (65 to 890 KB each, 12 MB for all thirty) and kept by the service worker, so it works offline from then on.
+
+## Shastra
+
+A separate tab, so that tradition and trial evidence are never mixed up.
+
+The research finding that shapes it: no scripture gives a frequency in hertz. The texts speak of Om, of pitch as low, middle and high, of length in matras, of metre and of repetition. The numbers sold as "the Vedic frequency" (432 Hz, 136.1 Hz, 7.83 Hz) are modern. So every sound on this tab is a ratio above the listener's own Sa.
+
+| Part | Content |
+| --- | --- |
+| Your Sa | The base note in Hz, typed or picked (C, C#, G#, A) |
+| Pranava | Om drone, and Om with breath: the tone swells and fades 6 times a minute |
+| Seven svaras | Sa Re Ga Ma Pa Dha Ni in just intonation (1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8) |
+| Three Vedic accents | Anudatta, udatta, svarita as heard in common recitation today |
+| What the texts say | 25 cards: Rigveda, Yajurveda, Samaveda and Atharvaveda sources, eight Upanishads, Yoga Sutra, Bhagavad Gita, Valmiki Ramayana, Ramcharitmanas, Hanuman Chalisa, the Shiksha manuals, Natya Shastra, Sangita Ratnakara |
+| Research on chanting | 5 cards on mantra recitation, Om chanting and Vedic memorisation |
+| Twenty-two shrutis | A modern reconstruction of Bharata's 22 steps |
+
+Each text card gives the reference, the original line where it is short and certain, a plain meaning, what it tells about sound, and how sure the reading is. Meanings are paraphrases, not word for word translations.
+
+A fifth tone type, Breath pace, comes from this research: one tone with a 10 second swell, which paces breathing at 6 a minute.
 
 ## Evidence labels
 
@@ -111,8 +134,9 @@ There is no build step and no dependency. `index.html` loads `sounds.js`, then i
 | 5 | Tone tab | Frequency, type, beat, shape, level, timer |
 | 6 | Library tab | Families and presets |
 | 7 | Ambience tab | Groups and tiles |
-| 8 | Info sheet | Fills the dialog from `NaadSound.info()` |
-| 9 | Guide, navigation, boot | |
+| 8 | Shastra tab | Sa, the sounds tuned from it, text and study cards |
+| 9 | Info sheet | Fills the dialog from `NaadSound.info()` |
+| 10 | Guide, navigation, boot | |
 
 ### The sound engine (`sounds.js`)
 
@@ -120,6 +144,7 @@ There is no build step and no dependency. `index.html` loads `sounds.js`, then i
 NaadSound.GROUPS, SCENES            // ambience list: {id, name, g, file | noise, what, use, ev, credit, trim}
 NaadSound.LIBRARY                   // tone families: {id, name, beat?, items: [[hz, name, text, ev?]]}
 NaadSound.TYPES, SHAPES, GUIDE      // reference text
+NaadSound.SHASTRA                   // {note, sa, om, svara, accent, shruti, texts, studies}
 NaadSound.info(kind, id)            // {title, what, use, how, ev: [C|L|U, text], credit?}
 NaadSound.create(ctx, dest, base)   // mixer: set(id, level), active(), state(id), stopAll(), onchange
 NaadSound.createTone(ctx, dest)     // set({freq, mode, beat, wave, vol}), on(bool), isOn()
@@ -144,7 +169,8 @@ One object in `localStorage` under the key `naad`:
 {
   v: 3,
   freq: 528,            // Hz
-  mode: 'pure',         // pure | binaural | monaural | isochronic
+  mode: 'pure',         // pure | binaural | monaural | isochronic | breath
+  sa: 138.59,           // the listener's base note for the Shastra tab, Hz
   beat: 10,             // Hz, used by the three beat types
   wave: 'sine',         // sine | triangle | square | sawtooth
   vol: 0.5,             // tone level, 0.05 to 1
@@ -171,7 +197,7 @@ Checks run before this release, in headless Chrome at 412 by 880:
 
 - Every one of the 37 ambience sounds loads, decodes and produces signal. Levels at full slider sit within a narrow band.
 - All 16 type and shape pairs produce signal. Binaural puts 395 Hz left and 405 Hz right for a 400 Hz carrier and 10 Hz beat.
-- All 101 info sheets have every field.
+- All 168 info sheets have every field. The 22 shruti ratios ascend. The breath tone completes one swell in 10 seconds.
 - A 2.0.0 save upgrades with its frequency, beat, favourites and ambience intact.
 
 No one has listened to these on a real phone speaker as part of the checks. Signal tests cannot judge taste.
