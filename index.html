@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Naad · Study frequencies</title>
-<meta name="description" content="A quiet tone generator for study sessions: any frequency, solfeggio presets, binaural beats, background noise and a timer.">
+<meta name="description" content="A quiet tone generator for study sessions: any frequency, solfeggio presets, binaural beats, sixteen ambient sounds and a timer.">
 <meta name="theme-color" content="#0d0f14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -77,6 +77,10 @@
   .chip .x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--line);
            font-size:12px;line-height:20px;text-align:center;color:var(--text)}
   .empty{font-size:13px;color:var(--dim);padding:10px 2px}
+  .h2row{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
+  .h2row h2{margin:0}
+  .mini{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+  .amb{display:flex;flex-wrap:wrap;gap:8px}
   #save{font-size:13px;color:var(--acc);border:1px solid var(--line);border-radius:14px;padding:9px 14px;flex:none}
 
   dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:22px;
@@ -136,10 +140,11 @@
   </div>
   <div class="chips" id="chips"></div>
 
-  <h2>Background</h2>
-  <div class="chips" id="noise" style="margin-top:0"></div>
-  <div class="row" id="nvolRow" hidden><span class="lab">Level</span>
-    <input id="nvol" type="range" min="0" max="1" step="0.01" aria-label="Background level"></div>
+  <div class="h2row"><h2>Ambience</h2><button id="ambPlay" class="mini" hidden>Play</button></div>
+  <div class="amb" id="amb"></div>
+  <div class="row" id="nvolRow" style="margin-top:10px" hidden><span class="lab">Level</span>
+    <input id="nvol" type="range" min="0.05" max="1" step="0.01" aria-label="Ambience level"></div>
+  <p class="hint">These play on their own or under a tone. Tap several to mix them.</p>
 
   <h2>Timer</h2>
   <div class="chips" id="timer" style="margin-top:0"></div>
@@ -159,18 +164,18 @@
   <p><b>Any frequency.</b> Tap the big number and type anything from 1 to 20000 Hz. Phone speakers cannot reproduce much below about 150 Hz, so use headphones for low tones.</p>
   <p><b>Solfeggio and 432 Hz.</b> These come from tradition. There are no good clinical trials showing they heal anything. Use them if you find them calming.</p>
   <p><b>Binaural beats.</b> Trials show small and inconsistent effects on attention, memory and anxiety. Worth a try, not a treatment.</p>
-  <p><b>Background noise.</b> Brown, pink and white noise mask distracting sounds. Brown is the deepest and softest.</p>
+  <p><b>Ambience.</b> Rain, thunderstorm, river, ocean, cafe, jungle, early morning, late night and more, plus brown, pink and white noise. They mask distracting sounds, play with or without a tone, and can be mixed. All of them are made inside the app, so they are not recordings.</p>
   <p><b>Hearing.</b> Keep it quiet enough to talk over. A steady tone for hours can tire the ears, so use the timer.</p>
   <button id="closeAbout">Close</button>
 </dialog>
 
+<script src="sounds.js"></script>
 <script>
 // ---------- data ----------
 const SOLF = [[136.1,'Om'],[174,'Ease'],[285,'Restore'],[396,'Release'],[417,'Change'],[432,'Calm tuning'],
               [528,'Renewal'],[639,'Connection'],[741,'Clarity'],[852,'Intuition'],[963,'Stillness']];
 const WAVES = [[2,'Delta','Deep rest'],[6,'Theta','Meditation'],[10,'Alpha','Calm focus'],
                [14,'Low beta','Study'],[18,'Beta','Alert'],[40,'Gamma','Intense focus']];
-const NOISES = [['off','Off'],['brown','Brown'],['pink','Pink'],['white','White']];
 const TIMERS = [[0,'Off'],[15,'15 min'],[25,'25 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']];
 const FMIN = 20, FMAX = 2000, CARRIER = 200;
 
@@ -179,12 +184,15 @@ const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
 const fmt = f => String(Math.round(f*10)/10);
 
 // ---------- state ----------
-let S = {freq:528, mode:'tone', beat:10, wave:'sine', vol:0.5, noise:'off', nvol:0.4, timer:0, tab:'solf', favs:[]};
+let S = {freq:528, mode:'tone', beat:10, wave:'sine', vol:0.5, amb:{}, nvol:0.5, timer:0, tab:'solf', favs:[]};
 try { Object.assign(S, JSON.parse(localStorage.getItem('naad') || '{}')); } catch(e){}
+if (S.noise){ if (S.noise !== 'off') S.amb[S.noise] = 1; delete S.noise; }  // the old single background noise becomes the first ambience choice
+if (!S.amb || typeof S.amb !== 'object') S.amb = {};
 const save = () => { try { localStorage.setItem('naad', JSON.stringify(S)); } catch(e){} };
 
 // ---------- audio ----------
-let ctx, master, toneGain, noiseGain, oscL, oscR, noiseNode = null, playing = false, endAt = 0, tick = null;
+// playing: the tone is on.  ambOn: the ambience is on.  They are independent, and either keeps the audio running.
+let ctx, master, toneGain, amb, oscL, oscR, playing = false, ambOn = false, endAt = 0, tick = null;
 const keepAlive = makeSilentAudio();
 
 function makeSilentAudio(){
@@ -209,12 +217,11 @@ function initAudio(){
   lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.25;
   master.connect(lim); lim.connect(ctx.destination);
   toneGain = ctx.createGain(); toneGain.connect(master);
-  noiseGain = ctx.createGain(); noiseGain.connect(master);
+  amb = NaadSound.create(ctx, lim);   // ambience goes straight to the limiter, so the tone's play button does not gate it
   const merge = ctx.createChannelMerger(2); merge.connect(toneGain);
   oscL = ctx.createOscillator(); oscR = ctx.createOscillator();
   oscL.connect(merge,0,0); oscR.connect(merge,0,1);
   applyTone(true); oscL.start(); oscR.start();
-  applyNoise();
 }
 
 function applyTone(now){
@@ -224,42 +231,31 @@ function applyTone(now){
   oscL.frequency.setTargetAtTime(Math.max(0.1, S.freq-half), t, tc);
   oscR.frequency.setTargetAtTime(S.freq+half, t, tc);
   toneGain.gain.setTargetAtTime(S.vol*S.vol*0.5*earComp(S.freq), t, 0.05);
-  noiseGain.gain.setTargetAtTime(S.nvol*S.nvol*0.7, t, 0.05);
 }
 
 // The ear is weak at low pitches and sharpest around 2-5 kHz. Lift lows a little and soften highs so loudness feels even.
 function earComp(f){ return f < 200 ? Math.min(1.5, Math.pow(200/f, 0.4)) : f > 1000 ? Math.max(0.25, Math.pow(1000/f, 0.5)) : 1; }
 
-function noiseBuffer(type){
-  const sr = ctx.sampleRate, len = sr*20, fade = Math.floor(sr*0.5), buf = ctx.createBuffer(2, len, sr);
-  for (let ch=0; ch<2; ch++){
-    const raw = new Float32Array(len+fade);
-    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
-    for (let i=0;i<raw.length;i++){
-      const w = Math.random()*2-1;
-      if (type === 'white') raw[i] = w*0.35;
-      else if (type === 'pink'){
-        b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.969*b2+w*0.153852;
-        b3=0.8665*b3+w*0.3104856; b4=0.55*b4+w*0.5329522; b5=-0.7616*b5-w*0.016898;
-        raw[i] = (b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.09; b6 = w*0.115926;
-      } else { last = (last+0.02*w)/1.02; raw[i] = last*3; }
-    }
-    const d = buf.getChannelData(ch);
-    d.set(raw.subarray(0,len));
-    for (let i=0;i<fade;i++){ const k = i/fade; d[i] = raw[i]*Math.sqrt(k) + raw[len+i]*Math.sqrt(1-k); } // seamless loop
-  }
-  return buf;
-}
-
-function applyNoise(){
+const ambIds = () => NaadSound.SCENES.filter(x => S.amb[x.id]).map(x => x.id);
+// Push the chosen ambience into the engine: selected sounds at the slider level while ambience is on, silence otherwise.
+function applyAmb(){
   if (!ctx) return;
-  const t = ctx.currentTime;
-  if (noiseNode){ const old = noiseNode; old.g.gain.setTargetAtTime(0,t,0.1); setTimeout(()=>{ try{old.src.stop()}catch(e){} },600); noiseNode = null; }
-  if (S.noise === 'off') return;
-  const src = ctx.createBufferSource(), g = ctx.createGain();
-  src.buffer = noiseBuffer(S.noise); src.loop = true; g.gain.value = 0;
-  src.connect(g); g.connect(noiseGain); src.start(); g.gain.setTargetAtTime(1,t,0.15);
-  noiseNode = {src,g};
+  const want = ambOn ? ambIds() : [];
+  amb.active().forEach(id => { if (!want.includes(id)) amb.set(id, 0); });
+  want.forEach(id => amb.set(id, S.nvol));
+}
+function ambStart(){
+  if (!ambIds().length) return;
+  initAudio(); ctx.resume(); ambOn = true; applyAmb();
+  keepAlive.play().catch(()=>{});
+  if (!endAt) armTimer();
+  ui();
+}
+function ambStop(){
+  ambOn = false; applyAmb();
+  if (ctx) setTimeout(()=>{ if (!playing && !ambOn){ ctx.suspend(); keepAlive.pause(); } }, 1200);
+  if (!playing){ clearInterval(tick); endAt = 0; }
+  ui();
 }
 
 function start(){
@@ -267,30 +263,31 @@ function start(){
   master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.setTargetAtTime(1, ctx.currentTime, 0.15);
   keepAlive.play().catch(()=>{});
-  armTimer(); ui(); loop();
+  if (!endAt) armTimer(); ui(); loop();
 }
 function stop(fade){
   if (!ctx) return;
   fade = fade || 0.3; playing = false;
   master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.setTargetAtTime(0, ctx.currentTime, fade/4);
-  setTimeout(()=>{ if (!playing){ ctx.suspend(); keepAlive.pause(); } }, fade*1000+300);
-  clearInterval(tick); endAt = 0; ui();
+  setTimeout(()=>{ if (!playing && !ambOn){ ctx.suspend(); keepAlive.pause(); } }, fade*1000+300);
+  if (!ambOn){ clearInterval(tick); endAt = 0; }
+  ui();
 }
 function armTimer(){
-  clearInterval(tick); endAt = S.timer ? Date.now()+S.timer*60000 : 0;
-  if (endAt) tick = setInterval(()=>{ if (Date.now() >= endAt) stop(4); else showLeft(); }, 500);
+  clearInterval(tick); endAt = S.timer && (playing || ambOn) ? Date.now()+S.timer*60000 : 0;
+  if (endAt) tick = setInterval(()=>{ if (Date.now() >= endAt){ if (ambOn) ambStop(); stop(4); } else showLeft(); }, 500);
   showLeft();
 }
 function showLeft(){
-  if (!endAt || !playing){ $('left').textContent = ''; return; }
+  if (!endAt || !(playing || ambOn)){ $('left').textContent = ''; return; }
   const s = Math.max(0, Math.round((endAt-Date.now())/1000));
   $('left').textContent = Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' left';
 }
-document.addEventListener('visibilitychange', ()=>{ if (playing && ctx && ctx.state !== 'running') ctx.resume(); });
+document.addEventListener('visibilitychange', ()=>{ if ((playing || ambOn) && ctx && ctx.state !== 'running') ctx.resume(); });
 if ('mediaSession' in navigator){
   navigator.mediaSession.setActionHandler('play', start);
-  navigator.mediaSession.setActionHandler('pause', ()=>stop());
+  navigator.mediaSession.setActionHandler('pause', ()=>{ if (ambOn) ambStop(); stop(); });
 }
 
 // ---------- ui ----------
@@ -338,6 +335,19 @@ function renderChips(){
     });
   }
 }
+function renderAmb(){
+  const box = $('amb'); box.innerHTML = '';
+  NaadSound.SCENES.forEach(sc => {
+    const b = chip(sc.name, !!S.amb[sc.id], true);
+    b.onclick = () => {
+      if (S.amb[sc.id]) delete S.amb[sc.id]; else S.amb[sc.id] = 1;
+      if (S.amb[sc.id] && !ambOn) return ambStart();        // choosing a sound starts the ambience
+      if (ambOn && !ambIds().length) return ambStop();      // removing the last one stops it
+      applyAmb(); ui();
+    };
+    box.append(b);
+  });
+}
 function renderRow(id, list, key, after){
   const box = $(id); box.innerHTML = '';
   list.forEach(([v,n]) => { const b = chip(n, S[key]===v, true); b.onclick = () => { S[key] = v; after(); ui(); }; box.append(b); });
@@ -356,14 +366,15 @@ function ui(){
     $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])));
   $('beatBox').hidden = S.mode !== 'bin';
   $('beat').value = S.beat; $('beatOut').textContent = fmt(S.beat)+' Hz';
-  $('vol').value = S.vol; $('nvol').value = S.nvol; $('nvolRow').hidden = S.noise === 'off';
+  $('vol').value = S.vol; $('nvol').value = S.nvol; $('nvolRow').hidden = !ambIds().length;
+  $('ambPlay').hidden = !ambIds().length; $('ambPlay').textContent = ambOn ? 'Pause' : 'Play';
   renderChips();
-  renderRow('noise', NOISES, 'noise', applyNoise);
-  renderRow('timer', TIMERS, 'timer', () => { if (playing) armTimer(); });
+  renderAmb();
+  renderRow('timer', TIMERS, 'timer', () => { if (playing || ambOn) armTimer(); });
   showLeft();
   if ('mediaSession' in navigator && window.MediaMetadata){
     navigator.mediaSession.metadata = new MediaMetadata({title: fmt(S.freq)+' Hz', artist: describe(), album: 'Naad'});
-    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+    navigator.mediaSession.playbackState = playing || ambOn ? 'playing' : 'paused';
   }
   save(); if (!playing) draw(0);
 }
@@ -377,7 +388,8 @@ $('minus').onclick = () => setFreq(S.freq-1);
 $('plus').onclick = () => setFreq(S.freq+1);
 $('beat').addEventListener('input', e => { S.beat = +e.target.value; applyTone(); ui(); });
 $('vol').addEventListener('input', e => { S.vol = +e.target.value; applyTone(); save(); });
-$('nvol').addEventListener('input', e => { S.nvol = +e.target.value; applyTone(); save(); });
+$('nvol').addEventListener('input', e => { S.nvol = +e.target.value; applyAmb(); save(); });
+$('ambPlay').onclick = () => ambOn ? ambStop() : ambStart();
 seg('mode','mode'); seg('tabs','tab'); seg('wave','wave');
 $('info').onclick = () => $('about').showModal();
 $('closeAbout').onclick = () => $('about').close();
