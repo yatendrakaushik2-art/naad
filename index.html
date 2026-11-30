@@ -1,428 +1,588 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Naad · Study frequencies</title>
-<meta name="description" content="A quiet tone generator for study sessions: any frequency, solfeggio presets, binaural beats, sixteen ambient sounds and a timer.">
-<meta name="theme-color" content="#0d0f14">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Naad</title>
+<meta name="description" content="Naad: a tone generator and ambience mixer for study and rest. Every preset explains itself.">
+<meta name="theme-color" content="#dedbd2" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#171816" media="(prefers-color-scheme:dark)">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#0d0f14; --panel:#151821; --line:#252a36; --text:#ece8df; --dim:#8b90a0;
-    --acc:hsl(200 60% 72%);
-    --font:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font)}
-  body{min-height:100dvh;display:flex;justify-content:center;
-       padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-  [hidden]{display:none!important}
-  button,input{font:inherit;color:inherit}
-  button{cursor:pointer;background:none;border:0;padding:0}
-  .app{width:100%;max-width:440px;padding:14px 20px 40px}
+/* Naad: a signal generator drawn as a small 1980s bench instrument.
+   One liquid-crystal display, hard keys under it, and an "i" beside every sound.
+   Same case and colours as Dhyan: putty with a grey-green display by day, black with amber at night. */
+:root{
+  --body:#dedbd2; --panel:#d2cfc5; --ink:#22231f; --muted:#6b6a62; --line:#bab7ac;
+  --lcd:#b7c2a3; --lcd-on:#1d2919; --lcd-off:rgba(29,41,25,.085);
+  --key:#2b2c29; --key-ink:#f1efe8; --key-edge:#111210;
+  --soft:#c6c3b8; --soft-edge:#a19e93;
+  --accent:#e2562d; --accent-edge:#a83a19; --accent-ink:#ffffff;
+  --sel:#2b2c29; --sel-ink:#f1efe8; --sel-edge:#111210;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --body:#171816; --panel:#20211e; --ink:#eceae2; --muted:#98968c; --line:#33342f;
+  --lcd:#eba63c; --lcd-on:#2a1a05; --lcd-off:rgba(42,26,5,.1);
+  --key:#33342f; --key-ink:#f1efe8; --key-edge:#0b0c0a;
+  --soft:#2a2b27; --soft-edge:#0f100e;
+  --accent:#e2562d; --accent-edge:#8f3115; --accent-ink:#ffffff;
+  --sel:#eba63c; --sel-ink:#2a1a05; --sel-edge:#8a5d14;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --body:#171816; --panel:#20211e; --ink:#eceae2; --muted:#98968c; --line:#33342f;
+  --lcd:#eba63c; --lcd-on:#2a1a05; --lcd-off:rgba(42,26,5,.1);
+  --key:#33342f; --key-ink:#f1efe8; --key-edge:#0b0c0a;
+  --soft:#2a2b27; --soft-edge:#0f100e;
+  --accent:#e2562d; --accent-edge:#8f3115; --accent-ink:#ffffff;
+  --sel:#eba63c; --sel-ink:#2a1a05; --sel-edge:#8a5d14;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--body);color:var(--ink);font-family:var(--mono);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 20px 8px}
+header h1{font-size:15px;font-weight:600;letter-spacing:.42em;margin:0}
+header span{font-size:10px;letter-spacing:.2em;color:var(--muted)}
+.top{padding:0 20px 12px;border-bottom:1px solid var(--line)}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.view{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 24px}
+.cap{font-size:10px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+.cap:first-child{margin-top:12px}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
 
-  header{display:flex;align-items:baseline;gap:10px;padding:6px 0 2px}
-  .mark{font-size:22px;color:var(--acc);transition:color .6s}
-  .name{font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--dim)}
-  #info{margin-left:auto;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;
-        color:var(--dim);font-size:14px;align-self:center}
+/* the display */
+.lcd{background:var(--lcd);color:var(--lcd-on);border-radius:10px;padding:11px 14px 9px;box-shadow:inset 0 2px 6px rgba(0,0,0,.28),inset 0 0 0 1px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.35)}
+.lcd-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;min-height:16px;white-space:nowrap}
+.lcd-row span:first-child{overflow:hidden;text-overflow:ellipsis}
+.lcd-main{display:flex;align-items:flex-end;gap:10px;margin:5px 0 4px}
+.digits{flex:1;min-width:0;height:62px}
+.lcd-side{flex:none;width:74px;text-align:right;font-size:12px;font-weight:600;letter-spacing:.2em;padding-bottom:3px}
+.scope{display:block;width:74px;height:30px;margin-bottom:6px}
+.scope path{fill:none;stroke:var(--lcd-on);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.seg{fill:var(--lcd-off)}
+.seg.on{fill:var(--lcd-on)}
+.live #lName::before{content:"";display:inline-block;width:7px;height:7px;background:var(--lcd-on);margin-right:7px;animation:fl 1s steps(1) infinite}
+@keyframes fl{50%{opacity:.15}}
 
-  .orb{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:10px auto 0}
-  .orb canvas{position:absolute;inset:0;width:100%;height:100%}
-  .read{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  #freq{width:5.2ch;font-size:clamp(40px,13vw,54px);font-weight:300;text-align:center;background:none;border:0;
-        outline:0;padding:0;letter-spacing:-.02em;font-variant-numeric:tabular-nums;-moz-appearance:textfield;
-        border-bottom:1px solid transparent}
-  #freq:focus{border-bottom-color:var(--acc)}
-  #freq::-webkit-outer-spin-button,#freq::-webkit-inner-spin-button{-webkit-appearance:none}
-  .hz{font-size:12px;letter-spacing:.3em;color:var(--dim);margin-top:2px}
-  #label{font-size:13px;color:var(--acc);margin:8px 0 0;min-height:18px;text-align:center;transition:color .6s}
+/* keys */
+.key{border:0;border-radius:10px;background:var(--key);color:var(--key-ink);padding:15px 10px;font-weight:600;font-size:13px;letter-spacing:.2em;text-transform:uppercase;box-shadow:0 4px 0 var(--key-edge),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .05s,box-shadow .05s}
+.key:active{transform:translateY(3px);box-shadow:0 1px 0 var(--key-edge),inset 0 1px 0 rgba(255,255,255,.1)}
+.key.go{background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 0 var(--accent-edge),inset 0 1px 0 rgba(255,255,255,.25);font-size:15px;padding:16px 10px}
+.key.go:active{box-shadow:0 1px 0 var(--accent-edge)}
+.key.soft{background:var(--soft);color:var(--ink);box-shadow:0 3px 0 var(--soft-edge),inset 0 1px 0 rgba(255,255,255,.3);text-align:left;padding:10px 12px;letter-spacing:.06em;text-transform:none;font-weight:500;font-size:14px;min-width:0}
+.key.soft small{display:block;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key.soft b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key.soft[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink);box-shadow:0 1px 0 var(--sel-edge);transform:translateY(2px)}
+.key.soft[aria-pressed="true"] small{color:var(--sel-ink);opacity:.7}
+.key.soft.c{text-align:center;padding:12px 4px;font-weight:600}
+.keys{display:grid;gap:12px;margin-top:12px}
+.keys.two{grid-template-columns:1fr 1fr}
+.keys.four{grid-template-columns:repeat(4,1fr);gap:8px}
+.transport{grid-template-columns:1.5fr 1fr}
 
-  .row{display:flex;align-items:center;gap:12px}
-  .nudge{margin-top:8px}
-  .nudge button{width:40px;height:40px;border:1px solid var(--line);border-radius:50%;font-size:20px;color:var(--dim);flex:none}
-  input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:28px;background:none;margin:0;min-width:0}
-  input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line);border-radius:2px}
-  input[type=range]::-moz-range-track{height:2px;background:var(--line);border-radius:2px}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
-        background:var(--acc);margin-top:-9px;border:0}
-  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--acc);border:0}
+/* a key with its "i" */
+.pair{display:flex;min-width:0}
+.pair>.key.soft{flex:1;border-radius:10px 0 0 10px}
+.ib{flex:none;width:36px;border:0;border-left:1px solid var(--soft-edge);border-radius:0 10px 10px 0;background:var(--soft);color:var(--muted);box-shadow:0 3px 0 var(--soft-edge),inset 0 1px 0 rgba(255,255,255,.3);padding:0;display:grid;place-items:center}
+.ib i{display:grid;place-items:center;width:20px;height:20px;border:1.5px solid currentColor;border-radius:50%;font-style:normal;font-weight:600;font-size:12px;line-height:1}
+.ib:active{transform:translateY(2px);box-shadow:0 1px 0 var(--soft-edge)}
+.ib.x i{border:0;font-size:17px}
+.list{display:grid;gap:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-  .playwrap{display:flex;flex-direction:column;align-items:center;margin:14px 0 6px}
-  #play{width:72px;height:72px;border-radius:50%;background:var(--acc);color:#0d0f14;display:grid;place-items:center;
-        transition:background .6s,transform .15s}
-  #play:active{transform:scale(.95)}
-  #play svg{width:26px;height:26px;fill:currentColor}
-  #left{font-size:12px;color:var(--dim);min-height:16px;margin-top:8px;font-variant-numeric:tabular-nums}
+/* inputs */
+.readout{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:10px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
+.readout input{width:108px;padding:9px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font-size:16px;font-weight:600;color:var(--ink);-moz-appearance:textfield}
+.readout input::-webkit-outer-spin-button,.readout input::-webkit-inner-spin-button{-webkit-appearance:none}
+.readout b{margin-left:auto;font-size:12px;color:var(--ink);letter-spacing:.12em}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 6px;margin:0 -20px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips .key.soft{flex:none;padding:9px 12px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.slider{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:10px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:30px;background:none;margin:0;min-width:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--line);border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:var(--line);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;border-radius:4px;background:var(--key);margin-top:-11px;border:0;box-shadow:0 2px 0 var(--key-edge)}
+input[type=range]::-moz-range-thumb{width:16px;height:26px;border-radius:4px;background:var(--key);border:0}
 
-  h2{font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:26px 0 10px}
-  .seg{display:flex;background:var(--panel);border-radius:12px;padding:3px}
-  .seg button{flex:1;padding:10px 4px;border-radius:9px;font-size:14px;color:var(--dim)}
-  .seg button[aria-pressed=true]{background:var(--line);color:var(--text)}
-  .hint{font-size:12px;color:var(--dim);margin:8px 2px 0;line-height:1.45}
-  #beatBox{margin-top:12px}
-  #beatBox output,#volBox output{font-size:13px;color:var(--dim);width:64px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
-  .lab{font-size:13px;color:var(--dim);width:52px;flex:none}
+/* guide */
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel)}
+.card ul{margin:0;padding-left:18px;font-size:13px}
+.card li{margin:5px 0}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg3 button{border:0;background:none;padding:8px 10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.seg3 button[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink)}
+.credit{font-size:11px;color:var(--muted);text-align:center;margin:22px 0 0;letter-spacing:.06em}
 
-  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 6px;margin:10px -20px 0;scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}
-  .chip{flex:none;border:1px solid var(--line);border-radius:14px;padding:9px 14px;text-align:left;min-width:64px;position:relative}
-  .chip b{display:block;font-weight:500;font-size:16px;font-variant-numeric:tabular-nums}
-  .chip small{display:block;font-size:11px;color:var(--dim);margin-top:1px;white-space:nowrap}
-  .chip[aria-pressed=true]{border-color:var(--acc);background:var(--panel)}
-  .chip.flat{padding:9px 16px;min-width:0;font-size:14px}
-  .chip .x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--line);
-           font-size:12px;line-height:20px;text-align:center;color:var(--text)}
-  .empty{font-size:13px;color:var(--dim);padding:10px 2px}
-  .h2row{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
-  .h2row h2{margin:0}
-  .mini{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
-  .amb{display:flex;flex-wrap:wrap;gap:8px}
-  #save{font-size:13px;color:var(--acc);border:1px solid var(--line);border-radius:14px;padding:9px 14px;flex:none}
+/* the info sheet */
+dialog{border:0;padding:0;background:var(--body);color:var(--ink);border-radius:14px;width:min(92vw,440px);max-height:86vh;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.sheet{padding:18px 20px 20px;overflow-y:auto;max-height:86vh}
+.sheet h2{margin:0 0 4px;font-size:16px;font-weight:600;letter-spacing:.08em}
+.sheet h3{margin:16px 0 4px;font-size:10px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.sheet p{margin:0;font-size:13.5px}
+.badge{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.18em;padding:2px 7px;border:1.5px solid currentColor;margin-right:8px;vertical-align:1px}
+.badge.C{color:var(--ink);background:none}
+.badge.L{color:var(--ink);border-style:dashed}
+.badge.U{color:var(--accent)}
+.sheet .src{font-size:11px;color:var(--muted);margin-top:14px}
+.sheet .key{width:100%;margin-top:18px}
 
-  dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:22px;
-         max-width:400px;width:calc(100% - 40px);line-height:1.55;font-size:14px}
-  dialog::backdrop{background:rgba(0,0,0,.6)}
-  dialog h3{margin:0 0 8px;font-weight:500;font-size:17px}
-  dialog p{margin:0 0 12px;color:#c9c6bf}
-  dialog b{color:var(--text);font-weight:600}
-  dialog button{margin-top:4px;width:100%;padding:12px;border-radius:12px;background:var(--line)}
-  .madeby{text-align:center;font-size:12px;letter-spacing:.06em;color:var(--dim);margin:34px 0 6px}
-  :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;padding:13px 2px 15px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border-top:3px solid transparent;margin-top:-1px}
+nav button[aria-pressed="true"]{color:var(--ink);border-top-color:var(--accent)}
+#toast{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--ink);color:var(--body);padding:10px 14px;border-radius:8px;font-size:13px;max-width:min(88vw,420px);text-align:center;z-index:9}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <span class="mark">नाद</span><span class="name">Naad</span>
-    <button id="info" aria-label="About these sounds">i</button>
-  </header>
+<div id="app">
+  <header><h1>NAAD</h1><span>नाद · TONE AND AMBIENCE</span></header>
 
-  <div class="orb">
-    <canvas id="cv" aria-hidden="true"></canvas>
-    <div class="read">
-      <input id="freq" type="number" inputmode="decimal" min="1" max="20000" step="any" aria-label="Frequency in hertz">
-      <span class="hz">HZ</span>
-      <p id="label"></p>
+  <!-- Always on screen: the display and the two play keys -->
+  <div class="top">
+    <div class="lcd" id="lcd" aria-live="off">
+      <div class="lcd-row"><span id="lName">RENEWAL</span><span id="lClock">NO TIMER</span></div>
+      <div class="lcd-main">
+        <svg class="digits" id="digits" viewBox="0 0 262 76" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Frequency"></svg>
+        <div class="lcd-side"><svg class="scope" viewBox="0 0 74 30" aria-hidden="true"><path id="scope"/></svg>HZ</div>
+      </div>
+      <div class="lcd-row"><span id="lMode">PURE · SINE</span><span id="lAmb">AMBIENCE OFF</span></div>
+    </div>
+    <div class="keys transport">
+      <button class="key go" type="button" id="play">Play tone</button>
+      <button class="key" type="button" id="ambKey">Ambience</button>
     </div>
   </div>
 
-  <div class="row nudge">
-    <button id="minus" aria-label="Lower by 1 hertz">−</button>
-    <input id="slide" type="range" min="0" max="1000" aria-label="Frequency slider">
-    <button id="plus" aria-label="Raise by 1 hertz">+</button>
-  </div>
+  <main>
+    <!-- ============ TONE ============ -->
+    <section class="view" id="v-tone">
+      <p class="cap">Frequency</p>
+      <div class="slider" style="margin-top:0"><span>20</span><input id="fSlide" type="range" min="0" max="1000" step="1" aria-label="Frequency"><span>2000</span></div>
+      <div class="keys four" style="margin-top:6px">
+        <button class="key soft c" type="button" data-n="-10">−10</button><button class="key soft c" type="button" data-n="-1">−1</button>
+        <button class="key soft c" type="button" data-n="1">+1</button><button class="key soft c" type="button" data-n="10">+10</button>
+      </div>
+      <div class="readout"><span>Type Hz</span><input id="fType" type="number" inputmode="decimal" min="1" max="20000" step="any" aria-label="Type a frequency in hertz"><b id="fNote"></b></div>
 
-  <div class="playwrap">
-    <button id="play" aria-label="Play"></button>
-    <div id="left"></div>
-  </div>
+      <p class="cap">Type</p>
+      <div class="grid2" id="types"></div>
+      <div id="beatBox" hidden>
+        <div class="slider"><span>Beat</span><input id="bSlide" type="range" min="0.5" max="45" step="0.1" aria-label="Beat rate"></div>
+        <p class="note" id="beatNote"></p>
+      </div>
 
-  <div class="seg" id="mode">
-    <button data-v="tone">Pure tone</button>
-    <button data-v="bin">Binaural beat</button>
-  </div>
-  <div id="beatBox" hidden>
-    <div class="row"><span class="lab">Beat</span>
-      <input id="beat" type="range" min="0.5" max="40" step="0.5" aria-label="Beat rate">
-      <output id="beatOut"></output></div>
-    <p class="hint">Headphones needed. Each ear gets a slightly different tone and the brain hears the difference as a slow pulse.</p>
-  </div>
+      <p class="cap">Wave shape</p>
+      <div class="grid2" id="shapes"></div>
 
-  <h2>Presets</h2>
-  <div class="seg" id="tabs">
-    <button data-v="solf">Solfeggio</button>
-    <button data-v="wave">Brainwave</button>
-    <button data-v="mine">Mine</button>
-  </div>
-  <div class="chips" id="chips"></div>
+      <p class="cap">Tone level</p>
+      <div class="slider" style="margin-top:0"><span>Low</span><input id="vol" type="range" min="0.05" max="1" step="0.01" aria-label="Tone level"><span>High</span></div>
 
-  <div class="h2row"><h2>Ambience</h2><button id="ambPlay" class="mini" hidden>Play</button></div>
-  <div class="amb" id="amb"></div>
-  <div class="row" id="nvolRow" style="margin-top:10px" hidden><span class="lab">Level</span>
-    <input id="nvol" type="range" min="0.05" max="1" step="0.01" aria-label="Ambience level"></div>
-  <p class="hint">These play on their own or under a tone. Tap several to mix them.</p>
+      <p class="cap">Stop after</p>
+      <div class="chips" id="timers"></div>
 
-  <h2>Timer</h2>
-  <div class="chips" id="timer" style="margin-top:0"></div>
+      <div class="keys"><button class="key soft c" type="button" id="saveMine">Save this setting to Mine</button></div>
+    </section>
 
-  <h2>Tone</h2>
-  <div class="row" id="volBox"><span class="lab">Volume</span>
-    <input id="vol" type="range" min="0" max="1" step="0.01" aria-label="Tone volume"></div>
-  <div class="seg" id="wave" style="margin-top:10px">
-    <button data-v="sine">Pure (sine)</button>
-    <button data-v="triangle">Warm (triangle)</button>
-  </div>
-  <p class="madeby">Made with love by Dr. Yatendra</p>
+    <!-- ============ LIBRARY ============ -->
+    <section class="view" id="v-lib" hidden>
+      <div class="chips" id="fams" style="margin-top:12px"></div>
+      <p class="note" id="famNote"></p>
+      <div class="list" id="presets" style="margin-top:12px"></div>
+    </section>
+
+    <!-- ============ AMBIENCE ============ -->
+    <section class="view" id="v-amb" hidden>
+      <p class="cap">Ambience level</p>
+      <div class="slider" style="margin-top:0"><span>Low</span><input id="nvol" type="range" min="0.05" max="1" step="0.01" aria-label="Ambience level"><span>High</span></div>
+      <p class="note">Tap a sound to add it to the mix. It plays on its own or under a tone. Real recordings load the first time and work offline after that.</p>
+      <div id="ambList"></div>
+      <div class="keys"><button class="key soft c" type="button" id="ambClear">Clear the mix</button></div>
+    </section>
+
+    <!-- ============ GUIDE ============ -->
+    <section class="view" id="v-guide" hidden>
+      <div id="guide"></div>
+      <p class="cap">Display</p>
+      <div class="seg3" id="theme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Day</button><button type="button" data-t="dark">Night</button></div>
+      <p class="cap">Sound credits</p>
+      <div class="card"><p class="note" style="margin:0">Recordings come from Freesound and SoundBible contributors and from the Moodist open sound set. Each sound names its source under its i button. Noise colours and tones are made in the app.</p></div>
+      <p class="credit">Made with love by Dr. Yatendra · Naad 3.0.0</p>
+    </section>
+  </main>
+
+  <nav>
+    <button type="button" data-v="tone">Tone</button><button type="button" data-v="lib">Library</button>
+    <button type="button" data-v="amb">Ambience</button><button type="button" data-v="guide">Guide</button>
+  </nav>
 </div>
 
-<dialog id="about">
-  <h3>About these sounds</h3>
-  <p><b>Any frequency.</b> Tap the big number and type anything from 1 to 20000 Hz. Phone speakers cannot reproduce much below about 150 Hz, so use headphones for low tones.</p>
-  <p><b>Solfeggio and 432 Hz.</b> These come from tradition. There are no good clinical trials showing they heal anything. Use them if you find them calming.</p>
-  <p><b>Binaural beats.</b> Trials show small and inconsistent effects on attention, memory and anxiety. Worth a try, not a treatment.</p>
-  <p><b>Ambience.</b> Rain, thunderstorm, river, ocean, cafe, jungle, early morning, late night and more, plus brown, pink and white noise. They mask distracting sounds, play with or without a tone, and can be mixed. All of them are made inside the app, so they are not recordings.</p>
-  <p><b>Hearing.</b> Keep it quiet enough to talk over. A steady tone for hours can tire the ears, so use the timer.</p>
-  <button id="closeAbout">Close</button>
+<dialog id="info" aria-labelledby="iTitle">
+  <div class="sheet">
+    <h2 id="iTitle"></h2>
+    <h3>What it is</h3><p id="iWhat"></p>
+    <h3>Used for</h3><p id="iUse"></p>
+    <h3>How to use</h3><p id="iHow"></p>
+    <h3>Evidence</h3><p><span class="badge" id="iBadge"></span><span id="iEv"></span></p>
+    <p class="src" id="iSrc"></p>
+    <button class="key" type="button" id="iClose">Close</button>
+  </div>
 </dialog>
+<div id="toast" role="status" hidden></div>
 
 <script src="sounds.js"></script>
 <script>
-// ---------- data ----------
-const SOLF = [[136.1,'Om'],[174,'Ease'],[285,'Restore'],[396,'Release'],[417,'Change'],[432,'Calm tuning'],
-              [528,'Renewal'],[639,'Connection'],[741,'Clarity'],[852,'Intuition'],[963,'Stillness']];
-const WAVES = [[2,'Delta','Deep rest'],[6,'Theta','Meditation'],[10,'Alpha','Calm focus'],
-               [14,'Low beta','Study'],[18,'Beta','Alert'],[40,'Gamma','Intense focus']];
-const TIMERS = [[0,'Off'],[15,'15 min'],[25,'25 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']];
-const FMIN = 20, FMAX = 2000, CARRIER = 200;
+/* =====================================================================
+   NAAD
+   One file, no build step. Sections:
+     1. State        what is saved on the phone
+     2. Helpers
+     3. Display      the seven-segment readout and the wave trace
+     4. Audio        one AudioContext, the tone, the ambience mix, the timer
+     5. Tone tab
+     6. Library tab
+     7. Ambience tab
+     8. Info sheet   the text behind every "i"
+     9. Guide tab, navigation, install, boot
+   The sound engine and all the reference text live in sounds.js.
+   ===================================================================== */
+'use strict';
+var NS = window.NaadSound;
 
-const $ = id => document.getElementById(id);
-const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
-const fmt = f => String(Math.round(f*10)/10);
+/* ---------------------------------------------------------------- 1. STATE */
+var KEY = 'naad';
+var S = { v: 3, freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5, amb: {}, nvol: 0.55, timer: 0, fam: 'solf', favs: [], view: 'tone', theme: 'auto' };
+(function load() {
+  var old; try { old = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (!old) return;
+  Object.keys(S).forEach(function (k) { if (old[k] !== undefined && k !== 'v') S[k] = old[k]; });
+  if (S.mode === 'tone') S.mode = 'pure';                                     // names used before 3.0.0
+  if (!NS.TYPES.some(function (t) { return t.id === S.mode; })) S.mode = 'pure';
+  if (!NS.SHAPES.some(function (t) { return t.id === S.wave; })) S.wave = 'sine';
+  if (old.tab && !old.fam) S.fam = old.tab === 'wave' ? 'brain' : old.tab === 'mine' ? 'mine' : 'solf';
+  S.favs = (Array.isArray(S.favs) ? S.favs : []).map(function (x) {
+    if (typeof x === 'number') return { f: x, mode: 'pure', beat: 10, wave: 'sine' };
+    if (!x || !(x.f > 0)) return null;
+    return { f: x.f, mode: x.mode || (x.m === 'binaural' ? 'binaural' : 'pure'), beat: x.beat || x.b || 10, wave: x.wave || 'sine' };
+  }).filter(Boolean);
+  var amb = {}; NS.SCENES.forEach(function (s) { if (S.amb && S.amb[s.id]) amb[s.id] = 1; }); S.amb = amb;
+  S.freq = clamp(+S.freq || 528, 1, 20000); S.beat = clamp(+S.beat || 10, 0.5, 45);
+})();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
-// ---------- state ----------
-let S = {freq:528, mode:'tone', beat:10, wave:'sine', vol:0.5, amb:{}, nvol:0.5, timer:0, tab:'solf', favs:[]};
-try { Object.assign(S, JSON.parse(localStorage.getItem('naad') || '{}')); } catch(e){}
-if (S.noise){ if (S.noise !== 'off') S.amb[S.noise] = 1; delete S.noise; }  // the old single background noise becomes the first ambience choice
-if (!S.amb || typeof S.amb !== 'object') S.amb = {};
-const save = () => { try { localStorage.setItem('naad', JSON.stringify(S)); } catch(e){} };
-
-// ---------- audio ----------
-// playing: the tone is on.  ambOn: the ambience is on.  They are independent, and either keeps the audio running.
-let ctx, master, toneGain, amb, oscL, oscR, playing = false, ambOn = false, endAt = 0, tick = null;
-const keepAlive = makeSilentAudio();
-
-function makeSilentAudio(){
-  // A silent looping track keeps the tab alive with the screen off and gives lock-screen controls.
-  const sr = 8000, n = sr*10, b = new Uint8Array(44+n), v = new DataView(b.buffer);
-  const w = (o,s) => { for (let i=0;i<s.length;i++) b[o+i] = s.charCodeAt(i); };
-  w(0,'RIFF'); v.setUint32(4,36+n,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true);
-  v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr,true); v.setUint16(32,1,true);
-  v.setUint16(34,8,true); w(36,'data'); v.setUint32(40,n,true); b.fill(128,44);
-  const a = new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));
-  a.loop = true; return a;
+/* ---------------------------------------------------------------- 2. HELPERS */
+function $(q) { return document.querySelector(q); }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+function hz(f) { return String(Math.round(f * 100) / 100); }
+var toastT;
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3200); }
+/* a soft key with an "i" joined to its right side */
+function pair(small, big, onTap, onInfo, label) {
+  var p = el('div', 'pair'), k = el('button', 'key soft'), i = el('button', 'ib');
+  k.type = i.type = 'button';
+  if (small) k.appendChild(el('small', null, small));
+  k.appendChild(el('b', null, big)); k.onclick = onTap;
+  i.appendChild(el('i', null, 'i')); i.setAttribute('aria-label', 'About ' + (label || big)); i.onclick = onInfo;
+  p.appendChild(k); p.appendChild(i); p.k = k; return p;
 }
 
-function initAudio(){
-  if (ctx) return;
-  const AC = window.AudioContext || window.webkitAudioContext;
-  try { ctx = new AC({latencyHint:'playback'}); } catch(e){ ctx = new AC(); } // big buffers: no crackle on phones or Bluetooth
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
-  master = ctx.createGain(); master.gain.value = 0;
-  // Safety limiter: only acts if tone + noise together would clip, so the sound never distorts.
-  const lim = ctx.createDynamicsCompressor();
-  lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.25;
-  master.connect(lim); lim.connect(ctx.destination);
-  toneGain = ctx.createGain(); toneGain.connect(master);
-  amb = NaadSound.create(ctx, lim);   // ambience goes straight to the limiter, so the tone's play button does not gate it
-  const merge = ctx.createChannelMerger(2); merge.connect(toneGain);
-  oscL = ctx.createOscillator(); oscR = ctx.createOscillator();
-  oscL.connect(merge,0,0); oscR.connect(merge,0,1);
-  applyTone(true); oscL.start(); oscR.start();
+/* ---------------------------------------------------------------- 3. DISPLAY */
+var SEG = { a: '5,1 35,1 29,8 11,8', b: '37,4 37,32 34.5,34.5 30.5,30.5 30.5,10.5', c: '37,68 30.5,61.5 30.5,41.5 34.5,37.5 37,40',
+            d: '11,64 29,64 35,71 5,71', e: '3,68 3,40 5.5,37.5 9.5,41.5 9.5,61.5', f: '3,4 9.5,10.5 9.5,30.5 5.5,34.5 3,32',
+            g: '8,36 11,32.5 29,32.5 32,36 29,39.5 11,39.5' };
+var DIG = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', ' ': '' };
+function drawDigits(str) {
+  var cells = [];
+  str.split('').forEach(function (ch) { if (ch === '.') { if (cells.length) cells[cells.length - 1].dp = 1; } else cells.push({ c: ch }); });
+  while (cells.length < 5) cells.unshift({ c: ' ' });
+  $('#digits').innerHTML = '<g transform="translate(8,2) skewX(-5)">' + cells.slice(-5).map(function (cell, i) {
+    var lit = DIG[cell.c] || '';
+    return '<g transform="translate(' + (i * 50) + ',0)">' + Object.keys(SEG).map(function (k) {
+      return '<polygon class="seg' + (lit.indexOf(k) >= 0 ? ' on' : '') + '" points="' + SEG[k] + '"/>';
+    }).join('') + '<circle class="seg' + (cell.dp ? ' on' : '') + '" cx="44.5" cy="67.5" r="3.6"/></g>';
+  }).join('') + '</g>';
+  $('#digits').setAttribute('aria-label', str + ' hertz');
 }
-
-function applyTone(now){
-  if (!ctx) return;
-  const t = ctx.currentTime, half = S.mode === 'bin' ? S.beat/2 : 0, tc = now ? 0.001 : 0.03;
-  oscL.type = oscR.type = S.wave;
-  oscL.frequency.setTargetAtTime(Math.max(0.1, S.freq-half), t, tc);
-  oscR.frequency.setTargetAtTime(S.freq+half, t, tc);
-  toneGain.gain.setTargetAtTime(S.vol*S.vol*0.5*earComp(S.freq), t, 0.05);
-}
-
-// The ear is weak at low pitches and sharpest around 2-5 kHz. Lift lows a little and soften highs so loudness feels even.
-function earComp(f){ return f < 200 ? Math.min(1.5, Math.pow(200/f, 0.4)) : f > 1000 ? Math.max(0.25, Math.pow(1000/f, 0.5)) : 1; }
-
-const ambIds = () => NaadSound.SCENES.filter(x => S.amb[x.id]).map(x => x.id);
-// Push the chosen ambience into the engine: selected sounds at the slider level while ambience is on, silence otherwise.
-function applyAmb(){
-  if (!ctx) return;
-  const want = ambOn ? ambIds() : [];
-  amb.active().forEach(id => { if (!want.includes(id)) amb.set(id, 0); });
-  want.forEach(id => amb.set(id, S.nvol));
-}
-function ambStart(){
-  if (!ambIds().length) return;
-  initAudio(); ctx.resume(); ambOn = true; applyAmb();
-  keepAlive.play().catch(()=>{});
-  if (!endAt) armTimer();
-  ui();
-}
-function ambStop(){
-  ambOn = false; applyAmb();
-  if (ctx) setTimeout(()=>{ if (!playing && !ambOn){ ctx.suspend(); keepAlive.pause(); } }, 1200);
-  if (!playing){ clearInterval(tick); endAt = 0; }
-  ui();
-}
-
-function start(){
-  initAudio(); ctx.resume(); playing = true;
-  master.gain.cancelScheduledValues(ctx.currentTime);
-  master.gain.setTargetAtTime(1, ctx.currentTime, 0.15);
-  keepAlive.play().catch(()=>{});
-  if (!endAt) armTimer(); ui(); loop();
-}
-function stop(fade){
-  if (!ctx) return;
-  fade = fade || 0.3; playing = false;
-  master.gain.cancelScheduledValues(ctx.currentTime);
-  master.gain.setTargetAtTime(0, ctx.currentTime, fade/4);
-  setTimeout(()=>{ if (!playing && !ambOn){ ctx.suspend(); keepAlive.pause(); } }, fade*1000+300);
-  if (!ambOn){ clearInterval(tick); endAt = 0; }
-  ui();
-}
-function armTimer(){
-  clearInterval(tick); endAt = S.timer && (playing || ambOn) ? Date.now()+S.timer*60000 : 0;
-  if (endAt) tick = setInterval(()=>{ if (Date.now() >= endAt){ if (ambOn) ambStop(); stop(4); } else showLeft(); }, 500);
-  showLeft();
-}
-function showLeft(){
-  if (!endAt || !(playing || ambOn)){ $('left').textContent = ''; return; }
-  const s = Math.max(0, Math.round((endAt-Date.now())/1000));
-  $('left').textContent = Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' left';
-}
-document.addEventListener('visibilitychange', ()=>{ if ((playing || ambOn) && ctx && ctx.state !== 'running') ctx.resume(); });
-if ('mediaSession' in navigator){
-  navigator.mediaSession.setActionHandler('play', start);
-  navigator.mediaSession.setActionHandler('pause', ()=>{ if (ambOn) ambStop(); stop(); });
-}
-
-// ---------- ui ----------
-const toSlide = f => Math.round(1000*Math.log(clamp(f,FMIN,FMAX)/FMIN)/Math.log(FMAX/FMIN));
-const fromSlide = v => { const f = FMIN*Math.pow(FMAX/FMIN, v/1000); return f < 100 ? Math.round(f*2)/2 : Math.round(f); };
-
-function describe(){
-  if (S.mode === 'bin'){
-    const w = WAVES.find(x => x[0] === S.beat);
-    return (w ? w[1]+' · '+w[2] : 'Custom beat') + ' · ' + fmt(S.beat) + ' Hz pulse';
+function drawScope() {                                   // two cycles of the chosen wave shape
+  var w = 70, mid = 15, a = 11, d = 'M2,' + mid, i, x, y, p;
+  for (i = 0; i <= 70; i++) {
+    p = (i / 35) % 1; x = 2 + i;
+    if (S.wave === 'sine') y = Math.sin(p * 2 * Math.PI);
+    else if (S.wave === 'triangle') y = p < 0.25 ? p * 4 : p < 0.75 ? 2 - p * 4 : p * 4 - 4;
+    else if (S.wave === 'square') y = p < 0.5 ? 1 : -1;
+    else y = 1 - 2 * p;
+    d += ' L' + x + ',' + (mid - y * a).toFixed(1);
   }
-  const p = SOLF.find(x => x[0] === S.freq);
-  return p ? p[1] : 'Custom tone';
+  $('#scope').setAttribute('d', d);
 }
-function hue(){ return 190 + 150*Math.log(clamp(S.freq,FMIN,FMAX)/FMIN)/Math.log(FMAX/FMIN); }
-
-function setFreq(f){ if (!isFinite(f)) return ui(); S.freq = clamp(Math.round(f*10)/10, 1, 20000); applyTone(); ui(); }
-
-function seg(id, key, after){
-  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; after && after(); applyTone(); ui(); });
-}
-function chip(html, on, flat){ const b = document.createElement('button'); b.className = 'chip'+(flat?' flat':''); b.innerHTML = html; b.setAttribute('aria-pressed', on); return b; }
-
-function renderChips(){
-  const box = $('chips'); box.innerHTML = '';
-  if (S.tab === 'solf') SOLF.forEach(([f,n]) => {
-    const b = chip('<b>'+fmt(f)+'</b><small>'+n+'</small>', S.mode==='tone' && S.freq===f);
-    b.onclick = () => { S.mode = 'tone'; setFreq(f); }; box.append(b);
-  });
-  if (S.tab === 'wave') WAVES.forEach(([bt,n,d]) => {
-    const b = chip('<b>'+n+'</b><small>'+bt+' Hz · '+d+'</small>', S.mode==='bin' && S.beat===bt);
-    b.onclick = () => { S.mode = 'bin'; S.beat = bt; if (S.freq < 100 || S.freq > 500) S.freq = CARRIER; applyTone(); ui(); }; box.append(b);
-  });
-  if (S.tab === 'mine'){
-    const s = document.createElement('button'); s.id = 'save'; s.textContent = '+ Save current';
-    s.onclick = () => { const v = {f:S.freq, m:S.mode, b:S.beat};
-      if (!S.favs.some(x => x.f===v.f && x.m===v.m && (v.m==='tone' || x.b===v.b))) S.favs.push(v); ui(); };
-    box.append(s);
-    S.favs.forEach((v,i) => {
-      const on = S.mode===v.m && S.freq===v.f && (v.m==='tone' || S.beat===v.b);
-      const b = chip('<b>'+fmt(v.f)+'</b><small>'+(v.m==='bin' ? fmt(v.b)+' Hz beat' : 'Tone')+'</small><span class="x" role="button" aria-label="Remove">×</span>', on);
-      b.onclick = e => { if (e.target.classList.contains('x')){ S.favs.splice(i,1); ui(); return; }
-        S.mode = v.m; if (v.m==='bin') S.beat = v.b; setFreq(v.f); };
-      box.append(b);
+function presetName() {                                  // what the top line of the display calls the current setting
+  var best = null, rank = -1;
+  NS.LIBRARY.forEach(function (fam) {
+    fam.items.forEach(function (it) {
+      if (!(fam.beat ? (S.mode !== 'pure' && it[0] === S.beat) : it[0] === S.freq)) return;
+      var r = (fam.id === S.fam ? 2 : 0) + ((fam.beat ? S.mode !== 'pure' : S.mode === 'pure') ? 1 : 0);
+      if (r > rank) { rank = r; best = it[1] + ' · ' + fam.name; }
     });
-  }
+  });
+  return best || 'Custom';
 }
-function renderAmb(){
-  const box = $('amb'); box.innerHTML = '';
-  NaadSound.SCENES.forEach(sc => {
-    const b = chip(sc.name, !!S.amb[sc.id], true);
-    b.onclick = () => {
-      if (S.amb[sc.id]) delete S.amb[sc.id]; else S.amb[sc.id] = 1;
-      if (S.amb[sc.id] && !ambOn) return ambStart();        // choosing a sound starts the ambience
-      if (ambOn && !ambIds().length) return ambStop();      // removing the last one stops it
-      applyAmb(); ui();
-    };
-    box.append(b);
+function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60); s %= 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+function lcd() {
+  drawDigits(hz(S.freq)); drawScope();
+  $('#lName').textContent = presetName();
+  var type = NS.TYPES.filter(function (t) { return t.id === S.mode; })[0].name;
+  $('#lMode').textContent = S.mode === 'pure' ? 'Pure · ' + S.wave : type + ' ' + hz(S.beat) + ' Hz ' + NS.band(S.beat);
+  var n = ambIds().length;
+  $('#lAmb').textContent = ambOn && n ? 'Ambience ' + n : n ? 'Ambience ' + n + ' ready' : 'Ambience off';
+  $('#lClock').textContent = endAt ? mmss(endAt - Date.now()) : S.timer ? S.timer + ' min timer' : 'No timer';
+  $('#lcd').classList.toggle('live', playing || ambOn);
+  $('#play').textContent = playing ? 'Stop tone' : 'Play tone';
+  $('#ambKey').textContent = ambOn ? 'Stop amb' : 'Ambience';
+}
+
+/* ---------------------------------------------------------------- 4. AUDIO */
+var ctx = null, lim = null, tone = null, amb = null, keep = null;
+var playing = false, ambOn = false, endAt = 0, tickT = 0;
+function initAudio() {
+  if (ctx) return true;
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC || !NS) { toast('This browser cannot play sound.'); return false; }
+  try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { ctx = new AC(); }
+  lim = NS.output(ctx); tone = NS.createTone(ctx, lim); amb = NS.create(ctx, lim, 'audio/'); keep = NS.keepAlive();
+  amb.onchange = function (id, state) { if (state === 'error') toast('Could not load that sound. Open the app online once, then it works offline.'); ambUI(); };
+  return true;
+}
+function ambIds() { return NS.SCENES.filter(function (s) { return S.amb[s.id]; }).map(function (s) { return s.id; }); }
+function applyTone() { if (!ctx) return; tone.set({ freq: S.freq, mode: S.mode, beat: S.beat, wave: S.wave, vol: S.vol }); tone.on(playing); }
+function applyAmb() {
+  if (!ctx) return;
+  var want = ambOn ? ambIds() : [];
+  amb.active().forEach(function (id) { if (want.indexOf(id) < 0) amb.set(id, 0); });
+  want.forEach(function (id) { amb.set(id, S.nvol); });
+}
+function wake() {
+  if (!initAudio()) return false;
+  ctx.resume(); try { keep.play().catch(function () {}); } catch (e) {}
+  if (S.timer && !endAt) arm();
+  if (!tickT) tickT = setInterval(tick, 500);
+  media(); return true;
+}
+function rest() {                                        // nothing is playing: let the phone sleep
+  if (playing || ambOn) return;
+  endAt = 0; clearInterval(tickT); tickT = 0;
+  setTimeout(function () { if (!playing && !ambOn && ctx) { ctx.suspend(); try { keep.pause(); } catch (e) {} } }, 1200);
+  media();
+}
+function toneOn() { if (!wake()) return; playing = true; applyTone(); ui(); }
+function toneOff() { playing = false; applyTone(); rest(); ui(); }
+function ambStart() {
+  if (!ambIds().length) { go('amb'); toast('Pick a sound first.'); return; }
+  if (!wake()) return; ambOn = true; applyAmb(); ui();
+}
+function ambStop() { ambOn = false; applyAmb(); rest(); ui(); }
+function stopAll() { playing = false; ambOn = false; applyTone(); applyAmb(); rest(); ui(); }
+function arm() { endAt = S.timer ? Date.now() + S.timer * 60000 : 0; }
+function tick() {
+  if (endAt && Date.now() >= endAt) { stopAll(); toast('Timer finished.'); return; }
+  if (ctx && (playing || ambOn) && ctx.state !== 'running') ctx.resume();
+  $('#lClock').textContent = endAt ? mmss(endAt - Date.now()) : S.timer ? S.timer + ' min timer' : 'No timer';
+}
+function media() {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: hz(S.freq) + ' Hz ' + presetName(), artist: 'Naad' });
+    navigator.mediaSession.playbackState = playing || ambOn ? 'playing' : 'paused';
+    navigator.mediaSession.setActionHandler('pause', stopAll);
+    navigator.mediaSession.setActionHandler('play', function () { if (ambIds().length) ambStart(); else toneOn(); });
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && ctx && (playing || ambOn)) ctx.resume(); });
+$('#play').onclick = function () { if (playing) toneOff(); else toneOn(); };
+$('#ambKey').onclick = function () { if (ambOn) ambStop(); else ambStart(); };
+
+/* ---------------------------------------------------------------- 5. TONE TAB */
+var FMIN = 20, FMAX = 2000;
+function toPos(f) { return Math.round(1000 * Math.log(clamp(f, FMIN, FMAX) / FMIN) / Math.log(FMAX / FMIN)); }
+function fromPos(p) { var f = FMIN * Math.pow(FMAX / FMIN, p / 1000); return f < 100 ? Math.round(f * 2) / 2 : Math.round(f); }
+function setFreq(f) { S.freq = clamp(Math.round(f * 100) / 100, 1, 20000); save(); applyTone(); ui(); }
+function setMode(m) {
+  S.mode = m;
+  if (m === 'binaural' && S.beat > 30) toast('Binaural beats are heard only up to about 30 Hz. Use Isochronic for faster rates.');
+  if (m !== 'pure' && (S.freq > 1000)) toast('Beats work best with a carrier of 200 to 500 Hz.');
+  save(); applyTone(); ui();
+}
+function buildTone() {
+  NS.TYPES.forEach(function (t) {
+    var p = pair(null, t.name, function () { setMode(t.id); }, function () { showInfo('type', t.id); }, t.name + ' tone');
+    p.k.dataset.id = t.id; $('#types').appendChild(p);
+  });
+  NS.SHAPES.forEach(function (t) {
+    var p = pair(null, t.name, function () { S.wave = t.id; save(); applyTone(); ui(); }, function () { showInfo('shape', t.id); }, t.name + ' wave');
+    p.k.dataset.id = t.id; $('#shapes').appendChild(p);
+  });
+  [0, 15, 25, 45, 60, 90].forEach(function (m) {
+    var b = el('button', 'key soft', m ? m + ' min' : 'Off'); b.type = 'button'; b.dataset.m = m;
+    b.onclick = function () { S.timer = m; save(); if (playing || ambOn) arm(); else endAt = 0; ui(); };
+    $('#timers').appendChild(b);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { setFreq(S.freq + (+b.dataset.n)); }; });
+  $('#fSlide').addEventListener('input', function () { setFreq(fromPos(+this.value)); });
+  $('#fType').addEventListener('change', function () { var f = parseFloat(this.value); if (isFinite(f) && f > 0) setFreq(f); else ui(); });
+  $('#fType').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });
+  $('#bSlide').addEventListener('input', function () { S.beat = +this.value; save(); applyTone(); ui(); });
+  $('#vol').addEventListener('input', function () { S.vol = +this.value; save(); applyTone(); });
+  $('#saveMine').onclick = function () {
+    var v = { f: S.freq, mode: S.mode, beat: S.beat, wave: S.wave };
+    if (!S.favs.some(function (x) { return JSON.stringify(x) === JSON.stringify(v); })) S.favs.push(v);
+    S.fam = 'mine'; save(); toast('Saved. It is under Library, Mine.'); ui();
+  };
+}
+function toneUI() {
+  if ($('#v-tone').hidden) return;
+  if (document.activeElement !== $('#fSlide')) $('#fSlide').value = toPos(S.freq);
+  if (document.activeElement !== $('#fType')) $('#fType').value = hz(S.freq);
+  $('#fNote').textContent = S.freq < 150 ? 'Use headphones' : S.freq > FMAX ? 'Keep it soft' : '';
+  Array.prototype.forEach.call($('#types').querySelectorAll('.key'), function (k) { k.setAttribute('aria-pressed', k.dataset.id === S.mode); });
+  Array.prototype.forEach.call($('#shapes').querySelectorAll('.key'), function (k) { k.setAttribute('aria-pressed', k.dataset.id === S.wave); });
+  Array.prototype.forEach.call($('#timers').children, function (k) { k.setAttribute('aria-pressed', +k.dataset.m === S.timer); });
+  $('#beatBox').hidden = S.mode === 'pure';
+  if (document.activeElement !== $('#bSlide')) $('#bSlide').value = S.beat;
+  $('#beatNote').textContent = hz(S.beat) + ' Hz beat, ' + NS.band(S.beat) + ' band. ' +
+    (S.mode === 'binaural' ? 'Headphones needed: left ear ' + hz(S.freq - S.beat / 2) + ' Hz, right ear ' + hz(S.freq + S.beat / 2) + ' Hz.'
+     : S.mode === 'monaural' ? 'Works on a speaker.' : 'The tone pulses ' + hz(S.beat) + ' times a second. Works on a speaker.');
+  $('#vol').value = S.vol;
+}
+
+/* ---------------------------------------------------------------- 6. LIBRARY TAB */
+function pick(fam, it) {
+  if (fam.beat) {
+    S.beat = it[0];
+    if (S.mode === 'pure') S.mode = 'binaural';
+    if (S.mode === 'binaural' && S.beat > 30) { S.mode = 'isochronic'; toast(hz(S.beat) + ' Hz is too fast for a binaural beat. Switched to Isochronic.'); }
+    if (S.freq < 100 || S.freq > 500) S.freq = 200;
+  } else { S.freq = it[0]; S.mode = 'pure'; }             // a tone preset always plays as a plain tone
+  save(); if (!playing) toneOn(); else { applyTone(); ui(); }
+}
+function buildLib() {
+  NS.LIBRARY.concat([{ id: 'mine', name: 'Mine' }]).forEach(function (fam) {
+    var b = el('button', 'key soft', fam.name); b.type = 'button'; b.dataset.id = fam.id;
+    b.onclick = function () { S.fam = fam.id; save(); libUI(true); }; $('#fams').appendChild(b);
   });
 }
-function renderRow(id, list, key, after){
-  const box = $(id); box.innerHTML = '';
-  list.forEach(([v,n]) => { const b = chip(n, S[key]===v, true); b.onclick = () => { S[key] = v; after(); ui(); }; box.append(b); });
-}
-
-const ICON = { play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', pause:'<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>' };
-
-function ui(){
-  if (document.activeElement !== $('freq')) $('freq').value = fmt(S.freq);
-  $('slide').value = toSlide(S.freq);
-  $('label').textContent = describe();
-  document.documentElement.style.setProperty('--acc', 'hsl('+hue().toFixed(0)+' 60% 72%)');
-  $('play').innerHTML = playing ? ICON.pause : ICON.play;
-  $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
-  [['mode','mode'],['tabs','tab'],['wave','wave']].forEach(([id,k]) =>
-    $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])));
-  $('beatBox').hidden = S.mode !== 'bin';
-  $('beat').value = S.beat; $('beatOut').textContent = fmt(S.beat)+' Hz';
-  $('vol').value = S.vol; $('nvol').value = S.nvol; $('nvolRow').hidden = !ambIds().length;
-  $('ambPlay').hidden = !ambIds().length; $('ambPlay').textContent = ambOn ? 'Pause' : 'Play';
-  renderChips();
-  renderAmb();
-  renderRow('timer', TIMERS, 'timer', () => { if (playing || ambOn) armTimer(); });
-  showLeft();
-  if ('mediaSession' in navigator && window.MediaMetadata){
-    navigator.mediaSession.metadata = new MediaMetadata({title: fmt(S.freq)+' Hz', artist: describe(), album: 'Naad'});
-    navigator.mediaSession.playbackState = playing || ambOn ? 'playing' : 'paused';
+var libShown = '';
+function libUI(force) {
+  if ($('#v-lib').hidden) return;
+  var box = $('#presets'), fam = NS.LIBRARY.filter(function (f) { return f.id === S.fam; })[0];
+  Array.prototype.forEach.call($('#fams').children, function (k) { k.setAttribute('aria-pressed', k.dataset.id === S.fam); });
+  if (force || libShown !== S.fam || S.fam === 'mine') {
+    libShown = S.fam; box.textContent = '';
+    if (!fam) {                                          // Mine
+      $('#famNote').textContent = S.favs.length ? 'Your saved settings. The cross removes one.' : 'Nothing saved yet. Set a tone on the Tone tab and press Save.';
+      S.favs.forEach(function (v, i) {
+        var p = pair(v.mode === 'pure' ? 'Pure · ' + v.wave : v.mode + ' ' + hz(v.beat) + ' Hz · ' + v.wave, hz(v.f) + ' Hz',
+          function () { S.freq = v.f; S.mode = v.mode; S.beat = v.beat; S.wave = v.wave; save(); if (!playing) toneOn(); else { applyTone(); ui(); } },
+          function () { S.favs.splice(i, 1); save(); libUI(true); }, 'saved setting');
+        p.lastChild.className = 'ib x'; p.lastChild.firstChild.textContent = '×'; p.lastChild.setAttribute('aria-label', 'Remove ' + hz(v.f) + ' hertz');
+        p.k.dataset.fav = i; box.appendChild(p);
+      });
+    } else {
+      $('#famNote').textContent = fam.note || '';
+      fam.items.forEach(function (it) {
+        var p = pair(it[1], hz(it[0]) + ' Hz', function () { pick(fam, it); }, function () { showInfo(fam.id, it[0]); }, hz(it[0]) + ' hertz ' + it[1]);
+        p.k.dataset.f = it[0]; box.appendChild(p);
+      });
+    }
   }
-  save(); if (!playing) draw(0);
+  Array.prototype.forEach.call(box.querySelectorAll('.key'), function (k) {
+    var on;
+    if (fam) on = fam.beat ? (S.mode !== 'pure' && +k.dataset.f === S.beat) : +k.dataset.f === S.freq;
+    else { var v = S.favs[+k.dataset.fav]; on = v && v.f === S.freq && v.mode === S.mode && v.wave === S.wave && (v.mode === 'pure' || v.beat === S.beat); }
+    k.setAttribute('aria-pressed', !!on);
+  });
 }
 
-$('play').onclick = () => playing ? stop() : start();
-$('freq').addEventListener('change', e => setFreq(parseFloat(e.target.value)));
-$('freq').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-$('freq').addEventListener('focus', e => e.target.select());
-$('slide').addEventListener('input', e => setFreq(fromSlide(+e.target.value)));
-$('minus').onclick = () => setFreq(S.freq-1);
-$('plus').onclick = () => setFreq(S.freq+1);
-$('beat').addEventListener('input', e => { S.beat = +e.target.value; applyTone(); ui(); });
-$('vol').addEventListener('input', e => { S.vol = +e.target.value; applyTone(); save(); });
-$('nvol').addEventListener('input', e => { S.nvol = +e.target.value; applyAmb(); save(); });
-$('ambPlay').onclick = () => ambOn ? ambStop() : ambStart();
-seg('mode','mode'); seg('tabs','tab'); seg('wave','wave');
-$('info').onclick = () => $('about').showModal();
-$('closeAbout').onclick = () => $('about').close();
-
-// ---------- rings ----------
-const cv = $('cv'), g = cv.getContext('2d');
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let phase = 0, lastTs = 0, raf = 0;
-function draw(dt){
-  const dpr = window.devicePixelRatio || 1, size = cv.clientWidth;
-  if (cv.width !== Math.round(size*dpr) || cv.height !== cv.width){ cv.width = cv.height = Math.round(size*dpr); }
-  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,size,size);
-  const c = size/2, r0 = size*0.33, R = size*0.5-1, h = hue().toFixed(0), n = 5;
-  const speed = S.mode === 'bin' ? clamp(S.beat/40, 0.06, 0.5) : 0.12;
-  if (playing && !calm) phase = (phase + dt*speed) % 1;
-  const glow = g.createRadialGradient(c,c,r0*0.2,c,c,r0);
-  glow.addColorStop(0,'hsla('+h+',60%,70%,'+(playing?0.10:0.04)+')'); glow.addColorStop(1,'hsla('+h+',60%,70%,0)');
-  g.fillStyle = glow; g.beginPath(); g.arc(c,c,r0,0,7); g.fill();
-  g.lineWidth = 1;
-  for (let i=0;i<n;i++){
-    const p = (phase + i/n) % 1, a = playing ? (1-p)*0.55 : 0.10;
-    g.strokeStyle = 'hsla('+h+',60%,72%,'+a+')'; g.beginPath(); g.arc(c,c,r0+p*(R-r0),0,7); g.stroke();
-  }
+/* ---------------------------------------------------------------- 7. AMBIENCE TAB */
+function buildAmb() {
+  NS.GROUPS.forEach(function (g) {
+    $('#ambList').appendChild(el('p', 'cap', g[1]));
+    var grid = el('div', 'grid2');
+    NS.SCENES.filter(function (s) { return s.g === g[0]; }).forEach(function (s) {
+      var p = pair(null, s.name, function () {
+        if (S.amb[s.id]) delete S.amb[s.id]; else S.amb[s.id] = 1;
+        save();
+        if (S.amb[s.id] && !ambOn) { ambStart(); return; }
+        if (!ambIds().length) { ambStop(); return; }
+        applyAmb(); ui();
+      }, function () { showInfo('amb', s.id); }, s.name);
+      p.k.dataset.id = s.id; grid.appendChild(p);
+    });
+    $('#ambList').appendChild(grid);
+  });
+  $('#nvol').addEventListener('input', function () { S.nvol = +this.value; save(); applyAmb(); });
+  $('#ambClear').onclick = function () { S.amb = {}; save(); ambStop(); };
 }
-function loop(){
-  cancelAnimationFrame(raf); lastTs = 0;
-  const step = ts => { draw(lastTs ? Math.min(0.1,(ts-lastTs)/1000) : 0); lastTs = ts; if (playing) raf = requestAnimationFrame(step); };
-  raf = requestAnimationFrame(step);
+function ambUI() {
+  if ($('#v-amb').hidden) return;
+  $('#nvol').value = S.nvol;
+  Array.prototype.forEach.call($('#ambList').querySelectorAll('.key'), function (k) {
+    var id = k.dataset.id, st = amb && ambOn ? amb.state(id) : 'off', sm = k.querySelector('small');
+    k.setAttribute('aria-pressed', !!S.amb[id]);
+    var word = st === 'loading' ? 'Loading' : st === 'error' ? 'No signal' : '';
+    if (word && !sm) { sm = el('small'); k.insertBefore(sm, k.firstChild); }
+    if (sm) { if (word) sm.textContent = word; else sm.remove(); }
+  });
 }
-addEventListener('resize', () => draw(0));
 
-ui();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---------------------------------------------------------------- 8. INFO SHEET */
+var WORD = { C: 'Certain', L: 'Likely', U: 'Uncertain' };
+function showInfo(kind, id) {
+  var x = NS.info(kind, id); if (!x) return;
+  $('#iTitle').textContent = x.title; $('#iWhat').textContent = x.what; $('#iUse').textContent = x.use; $('#iHow').textContent = x.how;
+  $('#iBadge').textContent = WORD[x.ev[0]]; $('#iBadge').className = 'badge ' + x.ev[0]; $('#iEv').textContent = x.ev[1];
+  $('#iSrc').textContent = x.credit || 'Not a treatment. A study and rest aid.';
+  var d = $('#info'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  d.querySelector('.sheet').scrollTop = 0;
+}
+$('#iClose').onclick = function () { var d = $('#info'); if (d.close) d.close(); else d.removeAttribute('open'); };
+$('#info').addEventListener('click', function (e) { if (e.target === this) this.close(); });
+
+/* ---------------------------------------------------------------- 9. GUIDE, NAVIGATION, BOOT */
+function buildGuide() {
+  NS.GUIDE.forEach(function (sec) {
+    $('#guide').appendChild(el('p', 'cap', sec[0]));
+    var c = el('div', 'card'), ul = el('ul'); sec[1].forEach(function (t) { ul.appendChild(el('li', null, t)); }); c.appendChild(ul); $('#guide').appendChild(c);
+  });
+  Array.prototype.forEach.call($('#theme').children, function (b) { b.onclick = function () { S.theme = b.dataset.t; save(); theme(); }; });
+}
+function theme() {
+  if (S.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', S.theme);
+  Array.prototype.forEach.call($('#theme').children, function (b) { b.setAttribute('aria-pressed', b.dataset.t === S.theme); });
+}
+function go(v) {
+  S.view = v; save();
+  ['tone', 'lib', 'amb', 'guide'].forEach(function (n) { $('#v-' + n).hidden = n !== v; });
+  Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-pressed', b.dataset.v === v); });
+  ui();
+}
+Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { go(b.dataset.v); }; });
+function ui() { lcd(); toneUI(); libUI(); ambUI(); if (playing || ambOn) media(); }
+
+buildTone(); buildLib(); buildAmb(); buildGuide(); theme();
+go(['tone', 'lib', 'amb', 'guide'].indexOf(S.view) >= 0 ? S.view : 'tone');
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
 </html>

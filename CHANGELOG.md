@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.0.0 (2026-11-30)
+
+The synthesised ambience is replaced by real recordings, the app takes the retro look of Dhyan, and every sound explains itself.
+
+### Added
+- Thirty real ambience recordings in `audio/`, openly licensed, cut into seamless loops and levelled to one loudness. Seven noise colours made in code: white, pink, brown, green, grey, blue, violet.
+- Tone types: Pure, Binaural, Monaural, Isochronic. Wave shapes: sine, triangle, square, sawtooth.
+- Library of 56 presets in six families: Brainwaves, Solfeggio, Tuning, Chakra, Planets, Clinical. "Mine" saves a whole setting.
+- An **i** beside every sound, type and shape: what it is, what it is used for, how to use it, and an evidence label (Certain, Likely, Uncertain).
+- Guide tab: safe listening level, session length, what the research supports. Sources in `docs/RESEARCH.md`.
+- Retro display: seven-segment frequency readout and a trace of the wave shape. Day and night cases.
+- `tools/mkaudio.py`, which builds the loops from the source recordings.
+
+### Changed
+- Ambience tiles play at once when tapped. One key stops or restarts the mix.
+- The frequency slider is logarithmic, 20 to 2000 Hz. Typed values go from 1 to 20000 Hz.
+- Service worker keeps recordings in their own cache, fetched once on first play.
+- Old saves are upgraded in place.
+
+### Removed
+- All sixteen synthesised ambient scenes.
+- The orb animation.
+
 ## 2.0.0 (2026-11-30)
 
 ### Added
