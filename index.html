@@ -443,7 +443,7 @@ function wake() {
 function rest() {                                        // nothing is playing: let the phone sleep
   if (playing || ambOn || chantOn) return;
   endAt = 0; clearInterval(tickT); tickT = 0;
-  setTimeout(function () { if (!playing && !ambOn && !chantOn && ctx) { ctx.suspend(); try { keep.pause(); } catch (e) {} } }, 1200);
+  setTimeout(function () { if (!playing && !ambOn && !chantOn && ctx) { ctx.suspend(); try { keep.pause(); } catch (e) {} } }, 2500);
   media();
 }
 function toneOn() { if (!wake()) return; playing = true; applyTone(); ui(); }

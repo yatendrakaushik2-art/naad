@@ -603,8 +603,8 @@
     }
     function drop(id) {
       var n = live[id]; if (!n) return; delete live[id];
-      n.g.gain.cancelScheduledValues(ctx.currentTime); n.g.gain.setTargetAtTime(0, ctx.currentTime, 0.18);
-      setTimeout(function () { try { n.src.stop(); } catch (e) {} n.all.forEach(function (x) { try { x.disconnect(); } catch (e) {} }); }, 1000);
+      n.g.gain.cancelScheduledValues(ctx.currentTime); n.g.gain.setTargetAtTime(0, ctx.currentTime, 0.35);
+      setTimeout(function () { try { n.src.stop(); } catch (e) {} n.all.forEach(function (x) { try { x.disconnect(); } catch (e) {} }); }, 2200);
     }
     api = {
       onchange: null,
@@ -638,7 +638,7 @@
   function createTone(ctx, dest) {
     var master = ctx.createGain(); master.gain.value = 0; master.connect(dest);
     var BREATH_HZ = 0.1;                                   // six breaths a minute
-    var cfg = { freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5, breathHz: BREATH_HZ }, playing = false, n = null, built = '';
+    var cfg = { freq: 528, mode: 'pure', beat: 10, wave: 'sine', vol: 0.5, breathHz: BREATH_HZ }, playing = false, wasOn = false, n = null, built = '';
     var WAVE_GAIN = { sine: 1, triangle: 1.15, square: 0.5, sawtooth: 0.6 };
     function ear(f) { return f < 60 ? 2.2 : f < 120 ? 1.7 : f < 250 ? 1.3 : f < 1200 ? 1 : f < 3000 ? 0.75 : 0.5; }   // rough equal loudness
     function level() { return cfg.vol * cfg.vol * 0.42 * ear(cfg.freq) * (WAVE_GAIN[cfg.wave] || 1); }
@@ -646,8 +646,8 @@
     function right() { return cfg.freq + cfg.beat / 2; }
     function kill() {
       var old = n; if (!old) return; n = null;
-      old.bus.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
-      setTimeout(function () { old.all.forEach(function (x) { try { if (x.stop) x.stop(); } catch (e) {} try { x.disconnect(); } catch (e) {} }); }, 300);
+      old.bus.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+      setTimeout(function () { old.all.forEach(function (x) { try { if (x.stop) x.stop(); } catch (e) {} try { x.disconnect(); } catch (e) {} }); }, 900);
     }
     function build() {
       kill();
@@ -663,8 +663,13 @@
         var g = ctx.createGain(); all.push(g);
         o.l = osc(cfg.freq); o.l.connect(g); g.connect(mg, 0, 0); g.connect(mg, 0, 1);
         if (cfg.mode === 'breath') {                      // slow swell: 5 s up, 5 s down
-          var dep = ctx.createGain(); dep.gain.value = 0.45; g.gain.value = 0.55;
-          o.lfo = osc(cfg.breathHz, 'sine'); o.lfo.connect(dep); dep.connect(g.gain); all.push(dep);
+          // The swell starts from silence and follows a squared raised cosine, so the ear hears an even
+          // rise and fall. A plain sine on the gain sounds like a jump up and a jump down.
+          var bs = ctx.createWaveShaper(), bc = new Float32Array(1025), bi, bx;
+          for (bi = 0; bi < 1025; bi++) { bx = bi / 1024; bc[bi] = bx * bx; }
+          bs.curve = bc; g.gain.value = 0;
+          o.lfo = ctx.createOscillator(); o.lfo.setPeriodicWave(ctx.createPeriodicWave(new Float32Array([0, -1]), new Float32Array([0, 0])));
+          o.lfo.frequency.value = cfg.breathHz; o.lfo.start(); o.lfo.connect(bs); bs.connect(g.gain); all.push(o.lfo, bs);
         }
         if (cfg.mode === 'isochronic') {                  // gate the tone with a soft-edged pulse so it does not click
           var sh = ctx.createWaveShaper(), c = new Float32Array(257), i;
@@ -673,18 +678,18 @@
           o.lfo = osc(cfg.beat, 'sine'); o.lfo.connect(sh); sh.connect(g.gain); all.push(sh);
         }
       }
-      bus.gain.setTargetAtTime(1, ctx.currentTime, 0.05);
+      bus.gain.setTargetAtTime(1, ctx.currentTime, 0.15);
       n = { bus: bus, all: all, o: o }; built = cfg.mode + '|' + cfg.wave;
     }
     function push() {
       var t = ctx.currentTime;
-      master.gain.setTargetAtTime(playing ? level() : 0, t, 0.08);
+      master.gain.setTargetAtTime(playing ? level() : 0, t, wasOn === playing ? 0.1 : playing ? 0.4 : 0.3); wasOn = playing;   // slow fade in and out, quick for the volume slider
       if (!playing) return;
       if (!n || built !== cfg.mode + '|' + cfg.wave) { build(); return; }
       if (cfg.mode === 'binaural' || cfg.mode === 'monaural') {
-        n.o.l.frequency.setTargetAtTime(left(), t, 0.03); n.o.r.frequency.setTargetAtTime(right(), t, 0.03);
+        n.o.l.frequency.setTargetAtTime(left(), t, 0.1); n.o.r.frequency.setTargetAtTime(right(), t, 0.1);
       } else {
-        n.o.l.frequency.setTargetAtTime(cfg.freq, t, 0.03);
+        n.o.l.frequency.setTargetAtTime(cfg.freq, t, 0.1);   // glide to the new pitch
         if (n.o.lfo) n.o.lfo.frequency.setTargetAtTime(cfg.mode === 'breath' ? cfg.breathHz : cfg.beat, t, 0.03);
       }
     }
@@ -700,7 +705,7 @@
       },
       on: function (b) {
         playing = !!b; push();
-        if (!playing) setTimeout(function () { if (!playing) kill(); }, 500);
+        if (!playing) setTimeout(function () { if (!playing) kill(); }, 1800);
       },
       isOn: function () { return playing; }
     };
@@ -794,7 +799,7 @@
         }
       }
     }
-    function lvl() { master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? 0.05 : 0.15); }
+    function lvl() { master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? 0.35 : 0.3); }
     api = {
       oncycle: null, onend: null,
       set: function (c) {

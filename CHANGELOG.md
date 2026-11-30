@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.2.2 (2026-11-30)
+
+### Fixed
+- Breath tone no longer jumps up and drops. It now starts from silence and follows a squared raised cosine, which the ear hears as an even rise and fall. Before, a plain sine moved the gain between 10% and 100%, so it began at half volume and sounded loud for most of the cycle.
+- Every tone, the tanpura drone and the ambience now fade in and out over about a second instead of snapping on and off.
+- Changing frequency glides to the new pitch.
+
+### Changed
+- Service worker shell cache is `naad-v7`.
+
 ## 3.2.1 (2026-11-30)
 
 ### Added
