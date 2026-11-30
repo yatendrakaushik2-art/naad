@@ -2,8 +2,6 @@
 
 A quiet tone generator and ambient sound mixer for study sessions. One page, no accounts, no tracking, works offline after the first visit.
 
-Live app: https://yatendrakaushik2-art.github.io/naad/
-
 ## What it does
 
 **Tone**
