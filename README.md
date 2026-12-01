@@ -28,7 +28,7 @@ Naad is a single-page web app. It installs to the phone home screen, works offli
 
 | Page | What it is |
 | --- | --- |
-| `index.html` | The main screen, and the one the link opens. One circle to start and stop. Three sounds: Focus (40 Hz binaural beat over brown noise), Gayatri (tanpura and a guide voice on the three Vedic accents, with the mantra on screen), Rain. Three lengths: 25 min, 50 min, No limit. The choices hide while a session runs |
+| `index.html` | The main screen, and the one the link opens. A sound board: six tones (Focus 40 Hz beat, Calm 10 Hz beat, Gayatri, Om 136.1, 432, 528) and eight backgrounds. Tap a sound to play it, tap again to stop. One tone and one background can play together. No timer: Dhyan is the timer |
 | `v4.html` | The 4.0.0 retro simple screen, unchanged: six tones, Own Hz, five backgrounds, level sliders |
 | `full.html` | The full 3.2.4 app, unchanged: five tabs, 56 presets, 37 ambience sounds, Shastra, Guide, an **i** beside every sound |
 
@@ -36,10 +36,10 @@ All three use the same `sounds.js` and `audio/`. [REMOVED.md](REMOVED.md) lists 
 
 ### How the main screen is built
 
-The script in `index.html` has six numbered sections. The first holds everything you would want to change:
+The script in `index.html` has five numbered sections. The first holds everything you would want to change:
 
-- `MODES`: each sound is a fixed recipe. `tone: [carrier, beat]` is a binaural beat, `amb: [scene id, level]` is one background from `NaadSound.SCENES`, `gayatri: true` starts the tanpura and the guide voice.
-- `MINS`: the session lengths. `0` means no limit.
+- `TONES`: each tone is a recipe. `beat: [carrier, beat]` is a binaural beat, `pure: hertz` is one steady tone, `gayatri: true` starts the tanpura and the guide voice.
+- `AMBS`: the backgrounds, as `[scene id, label]`. The id must be one from `NaadSound.SCENES`.
 - `SCORE`: the Gayatri as four lines. Each syllable is `[pitch, beats]` with pitch `L` (anudatta, 8/9 of Sa), `M` (udatta, Sa), `H` (svarita, 16/15 of Sa) or `R` (long svarita, rising from Sa). `SA`, `BEAT`, `GAP` and `BREATH` set the pitch and pace.
 
 `createGuide()` writes one whole mantra onto a single oscillator ahead of time as pitch and level curves, so it keeps time when the phone throttles the page. Every change is a glide.
