@@ -1,5 +1,47 @@
 # Changelog
 
+## 5.2.0 (2026-12-01)
+
+The Gayatri is rearranged. The plain guide tone is gone. A choir sings the mantra in a hall, and the meaning of each line shows as it is sung. Nothing else on the screen changed.
+
+### Added
+- `gayatri.js`: the whole Gayatri in one file (score, voices, tanpura, bowl, hall). It needs nothing from `sounds.js`, so it can be copied into Dhyan as it is.
+- A choir. Three men's voices chant on Sa (C sharp, 138.59 Hz) and three women's voices follow an octave above, softer and further away. Each voice has a little breath in it. They sing the same three Vedic accents as before: anudatta at 8/9 of Sa, udatta on Sa, svarita at 16/15 of Sa.
+- Vowels. The voices shape the vowel of every syllable, close into a hum at the end of Om and of वरेण्यं, and dip at each consonant. Om is sung as a, o, m and held for five beats.
+- A hall: one long warm reverb shared by every layer. It rings for about four seconds in the low and middle and under two at the top.
+- A soft singing bowl on Sa as each mantra begins.
+- A halo: five quiet overtones of Sa that rise in the breath between two mantras and step back when the voices return.
+- The meaning of each line, shown under the mantra while that line is sung, with the mantra count under it.
+- `tools/render-gayatri.js`: renders the Gayatri to a WAV file through headless Chrome, whole or one layer at a time, so the mix can be measured.
+
+### Changed
+- The Gayatri's tanpura is now made in `gayatri.js`: the same four strings, each a little left or right, with a softer pluck, a tone that opens just after the pluck, and a longer ring.
+- The mantra is a little slower: half a second to a short syllable (was 0.46), one second between lines, three between mantras. One mantra takes 26.75 seconds.
+- Each line has its own weight. The second line is sung fullest and the third turns inward.
+- Syllables on Sa go to the hall at full level and the two accents at a seventh, so the echo after each line is the home note.
+- After a stop the hall rings out. The page waits 5 seconds before it lets the phone sleep, so the echo is never cut.
+- The Gayatri card reads "Choir · tanpura · bowl".
+- Service worker shell cache is `naad-v13` and now holds `gayatri.js`.
+
+### Removed
+- The single guide tone (`createGuide()` in `index.html`) and its caption "Recite with the tone". See `REMOVED.md`.
+
+### Checked
+Rendered offline in headless Chrome at 48 kHz and measured.
+- Loudness is -19.7 LUFS. 5.1.0 was -19.1, so the phone volume does not need to move.
+- The men's second harmonic sits at 246 Hz on the low accent, 277 Hz on Sa and 296 Hz on the high accent, as the score asks.
+- The largest step between two samples is 0.033 (5.1.0: 0.099). The largest step between two 20 ms levels is 7.8 dB (5.1.0: 22.5 dB).
+- In the breath between two mantras the Sa series is 20 dB above the high accent's series.
+- A stop falls to silence in about 4 seconds with no step.
+- Processor load, with the piece written three seconds ahead as on a phone: about 13 percent of one 2.1 GHz Xeon core. The hall is over half of that.
+- On the real page at 412 by 880, light and dark: the lines light at 1.6, 8.1, 13.6 and 19.85 s, the second mantra begins at 28.35 s, the meaning and the count follow, the audio sleeps after the ring, and the console stays clean.
+
+### Honest limits
+- The voices are synthesised vowels. They carry the pitch, the pace and the vowels of the mantra. They do not say its consonants, and they are not a recording of a priest.
+- No one listened to this as part of the checks. Measurement can balance a mix. It cannot say whether the result is beautiful.
+- The meanings are a plain line by line reading, with "Sun" for Savitr. Likely, not a word for word translation.
+- The hall is made at the phone's own sample rate. At 44.1 kHz its colour differs slightly from the 48 kHz one that was measured.
+
 ## 5.1.0 (2026-12-01)
 
 5.0.0 cut too far: it turned Naad into a timer with three sounds. Naad is for sound, and Dhyan is the timer. This release makes it a sound board.

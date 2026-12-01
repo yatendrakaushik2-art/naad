@@ -11,11 +11,11 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-/* Naad 5.1: a sound board. Every sound is on one screen. Tap one and it plays, tap it again and it stops.
+/* Naad 5.2: a sound board. Every sound is on one screen. Tap one and it plays, tap it again and it stops.
    One tone and one background can play together. No timer: Dhyan is the timer.
    Older screens: v4.html (retro simple screen) and full.html (everything). See REMOVED.md. */
-:root{--bg:#f7f6f2;--card:#ffffff;--ink:#1c1c1a;--muted:#8a8982;--faint:#e4e2da;--accent:#c8642d;--on:#fbf1e9;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0f0f0e;--card:#181817;--ink:#ecebe6;--muted:#7d7c76;--faint:#2a2a27;--accent:#e08a4f;--on:#2a1d14;color-scheme:dark}}
+:root{--bg:#f7f6f2;--card:#ffffff;--ink:#1c1c1a;--muted:#8a8982;--faint:#e4e2da;--accent:#c8642d;--on:#fbf1e9;--glow:rgba(200,100,45,.10);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0f0e;--card:#181817;--ink:#ecebe6;--muted:#7d7c76;--faint:#2a2a27;--accent:#e08a4f;--on:#2a1d14;--glow:rgba(224,138,79,.13);color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;-webkit-tap-highlight-color:transparent}
@@ -34,11 +34,16 @@ h2{margin:22px 0 10px;font-size:12px;font-weight:600;letter-spacing:.12em;text-t
 .card[aria-pressed="true"]{background:var(--on);border-color:var(--accent)}
 .card[aria-pressed="true"] b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:8px;vertical-align:2px}
 
-/* the Gayatri, shown only while it plays. The line being sung is dark, the rest wait in grey. */
-#mantra{margin-top:14px;padding:14px 12px 12px;border:1px solid var(--faint);border-radius:14px;text-align:center;font-family:"Noto Sans Devanagari","Kohinoor Devanagari","Mangal",system-ui,sans-serif;font-size:19px;line-height:1.9;color:var(--muted)}
-#mantra span{display:block;transition:color .5s}
-#mantra span.now{color:var(--ink)}
-#mantra em{display:block;font-family:system-ui,sans-serif;font-style:normal;font-size:12.5px;margin-top:6px}
+/* The Gayatri, shown only while it plays. The line being sung is dark, the rest wait in grey.
+   Under the mantra sits the meaning of the line being sung, and under that the count. A soft light falls from the top. */
+#mantra{margin-top:14px;padding:20px 14px 14px;border:1px solid var(--faint);border-radius:14px;text-align:center;background:radial-gradient(130% 80% at 50% 0%,var(--glow),transparent 70%)}
+#mantra p{margin:0}
+#lines{font-family:"Noto Sans Devanagari","Kohinoor Devanagari","Mangal",system-ui,sans-serif;font-size:20px;line-height:1.85;color:var(--muted)}
+#lines span{display:block;transition:color .6s}
+#lines span.now{color:var(--ink)}
+#mean{margin-top:12px;min-height:calc(1.45em + 13px);font-family:Georgia,"Noto Serif","Times New Roman",serif;font-style:italic;font-size:15px;line-height:1.45;color:var(--accent);transition:opacity .28s}
+#mean::before{content:"";display:block;width:28px;height:1px;margin:0 auto 12px;background:var(--accent);opacity:.45}
+#num{margin-top:8px;min-height:1.3em;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;max-width:88vw;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -49,38 +54,46 @@ h2{margin:22px 0 10px;font-size:12px;font-weight:600;letter-spacing:.12em;text-t
 
   <h2>Tone</h2>
   <div class="grid" id="tones"></div>
-  <div id="mantra" lang="sa" hidden></div>
+  <div id="mantra" hidden>
+    <p id="lines" lang="sa"></p>
+    <p id="mean"></p>
+    <p id="num"></p>
+  </div>
 
   <h2>Background</h2>
   <div class="grid" id="ambs"></div>
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="sounds.js?v=5.1.0"></script>
+<script src="sounds.js?v=5.2.0"></script>
+<script src="gayatri.js?v=5.2.0"></script>
 <script>
 /* =====================================================================
-   NAAD 5.1
-   One file, no build step. Sections:
-     1. What is on the screen   the tone list, the background list, the Gayatri score
+   NAAD 5.2
+   No build step. Three files make this screen:
+     index.html   the screen (this file)
+     sounds.js    the engine: tones, backgrounds, limiter. Shared with full.html and v4.html
+     gayatri.js   the Gayatri: its score, choir, tanpura, bowl and hall
+   Sections of this script:
+     1. What is on the screen   the tone list and the background list
      2. Helpers
-     3. Audio                   one AudioContext; tone, background, tanpura, the Gayatri guide voice
+     3. Audio                   one AudioContext; tone, background, the Gayatri
      4. Playing                 which tone and which background are on
      5. Screen and boot
-   The sound engine is sounds.js, unchanged since 3.2.4 and shared with full.html and v4.html.
    ===================================================================== */
 'use strict';
-var NS = window.NaadSound;
+var NS = window.NaadSound, NG = window.NaadGayatri;
 
 /* ---------------------------------------------------------------- 1. WHAT IS ON THE SCREEN */
 /* A tone is one of three recipes:
      beat: [carrier, beat]   binaural beat: left ear carrier - beat/2, right ear carrier + beat/2
      pure: hertz             one steady tone
-     gayatri: true           tanpura on Sa and the guide voice singing the three Vedic accents
+     gayatri: true           the Gayatri as arranged in gayatri.js. Its score, pace and levels are set there.
    To add or drop a sound, edit these two lists. Background ids come from NaadSound.SCENES. */
 var TONES = [
   { id: 'focus',   name: 'Focus',   hint: '40 Hz beat · earphones', beat: [360, 40] },   // 340 Hz left, 380 Hz right
   { id: 'calm',    name: 'Calm',    hint: '10 Hz beat · earphones', beat: [250, 10] },   // 245 Hz left, 255 Hz right
-  { id: 'gayatri', name: 'Gayatri', hint: 'Tanpura · guide tone', gayatri: true },
+  { id: 'gayatri', name: 'Gayatri', hint: 'Choir · tanpura · bowl', gayatri: true },
   { id: 'om',      name: 'Om',      hint: '136.1 Hz', pure: 136.1 },
   { id: 'a432',    name: '432 Hz',  hint: 'Calm tuning',  pure: 432 },
   { id: 'r528',    name: '528 Hz',  hint: 'Renewal',  pure: 528 }
@@ -88,21 +101,8 @@ var TONES = [
 var AMBS = [['rain', 'Rain'], ['storm', 'Thunderstorm'], ['river', 'River'], ['jungle', 'Jungle'],
             ['morning', 'Early morning'], ['night', 'Late night'], ['cafe', 'Cafe'], ['brown', 'Brown noise']];
 var TONE_VOL = 0.42, AMB_VOL = 0.55;
-
-/* The Gayatri (Rigveda 3.62.10) with Om and the vyahritis, as it is recited on three pitches:
-     L anudatta, a whole tone under Sa (8/9)      M udatta and the unmarked syllables, on Sa
-     H svarita, a semitone over Sa (16/15)
-   The pitches follow the printed accented text:
-     ॐ भूर्भुवः॒ स्वः॑ । तत्स॑वि॒तुर्वरे᳚ण्यं॒ भर्गो॑ दे॒वस्य॑ धीमहि । धियो॒ यो नः॑ प्रचो॒दया᳚त् ॥
-   The screen shows the plain text, without the accent marks, because the marks look odd to a reader who does not use them.
-   Each syllable is [pitch, beats]. A long syllable takes 1.5 beats, the long svarita (R) takes 2 and rises from Sa. */
-var SA = 138.59, RATIO = { L: 8 / 9, M: 1, H: 16 / 15 }, BEAT = 0.46, GAP = 0.9, BREATH = 2.6;
-var SCORE = [
-  { text: 'ॐ भूर्भुवः स्वः',         syl: [['M', 3.5], ['M', 1.5], ['M', 1], ['L', 1.5], ['H', 2]] },
-  { text: 'तत्सवितुर्वरेण्यं',         syl: [['M', 1], ['H', 1], ['L', 1], ['M', 1.5], ['M', 1], ['R', 2], ['L', 1.5]] },
-  { text: 'भर्गो देवस्य धीमहि',       syl: [['M', 1.5], ['H', 1.5], ['L', 1.5], ['M', 1], ['H', 1], ['M', 1.5], ['M', 1], ['M', 1.5]] },
-  { text: 'धियो यो नः प्रचोदयात्',    syl: [['M', 1], ['L', 1.5], ['M', 1.5], ['H', 1.5], ['M', 1], ['L', 1.5], ['M', 1], ['R', 2.5]] }
-];
+var LINES = NG ? NG.LINES : [];                          // the four lines of the Gayatri: { text, mean }
+var INVITE = 'Listen, or recite along.';                 // shown under the mantra until the first line begins
 
 /* ---------------------------------------------------------------- 2. HELPERS */
 function $(q) { return document.querySelector(q); }
@@ -112,79 +112,35 @@ var toastT;
 function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3500); }
 
 /* ---------------------------------------------------------------- 3. AUDIO */
-var ctx = null, lim = null, tone = null, amb = null, chant = null, keep = null, guide = null;
+var ctx = null, lim = null, tone = null, amb = null, keep = null, gayatri = null;
 function initAudio() {
   if (ctx) return true;
   var AC = window.AudioContext || window.webkitAudioContext; if (!AC || !NS) { toast('This browser cannot play sound.'); return false; }
   try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { ctx = new AC(); }
-  lim = NS.output(ctx); tone = NS.createTone(ctx, lim); amb = NS.create(ctx, lim, 'audio/'); chant = NS.createChant(ctx, lim);
-  keep = NS.keepAlive(); guide = createGuide(ctx, lim);
-  guide.online = function (i) { line = i; draw(); };
-  guide.oncount = function (k) { count = k; draw(); };
+  lim = NS.output(ctx); tone = NS.createTone(ctx, lim); amb = NS.create(ctx, lim, 'audio/'); keep = NS.keepAlive();
+  if (NG) {
+    gayatri = NG.create(ctx, lim);
+    gayatri.online = function (i) { line = i; draw(); };
+    gayatri.oncount = function (k) { count = k; draw(); };
+  }
   amb.onchange = function (id, state) { if (state === 'error') { toast('Could not load that sound. Open the app online once, then it works offline.'); if (A === id) { A = ''; apply(); } } };
   return true;
 }
 
-/*
- * createGuide(ctx, dest) -> guide
- *   A soft voice an octave over Sa that sings the Gayatri's pitch line, so you can recite along with it.
- *   One oscillator runs the whole time. Each mantra is written onto it ahead of time as pitch and level
- *   curves, so it keeps time when the phone throttles the page. Every change glides: no jump in pitch or level.
- *   on(bool)
- *   online(i)   called as line i of SCORE begins.   oncount(n)   called as mantra n begins.
- */
-function createGuide(ctx, dest) {
-  var out = ctx.createGain(), lp = ctx.createBiquadFilter(), osc = null, on = false, timer = 0, next = 0, n = 0, epoch = 0, api;
-  out.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(out); out.connect(dest);
-  var PEAK = 0.11, f0 = SA * 2;
-  function later(t, fn) { var ep = epoch; setTimeout(function () { if (on && ep === epoch) fn(); }, Math.max(0, (t - ctx.currentTime) * 1000)); }
-  function mantra(t) {                                     // write one mantra starting at t; return when the next may start
-    var g = out.gain, f = osc.frequency;
-    SCORE.forEach(function (line, li) {
-      (function (at) { later(at, function () { if (api.online) api.online(li); }); })(t);
-      g.setTargetAtTime(PEAK, t, 0.09);                    // breathe in to the line
-      line.syl.forEach(function (s) {
-        var d = s[1] * BEAT;
-        if (s[0] === 'R') { f.setTargetAtTime(f0, t, 0.03); f.setTargetAtTime(f0 * RATIO.H, t + d * 0.35, 0.06); }   // long svarita: start on Sa, rise
-        else f.setTargetAtTime(f0 * RATIO[s[0]], t, 0.03);
-        g.setTargetAtTime(PEAK, t, 0.03); g.setTargetAtTime(PEAK * 0.55, t + d - 0.07, 0.03);                          // a small dip marks each syllable
-        t += d;
-      });
-      g.setTargetAtTime(0, t, 0.14);                       // let the line die away
-      t += li === SCORE.length - 1 ? BREATH : GAP;
-    });
-    return t;
-  }
-  function run() {
-    if (!on) return;
-    if (next < ctx.currentTime) next = ctx.currentTime + 1.2;            // let the tanpura sound first
-    while (next < ctx.currentTime + 2) {
-      (function (k, at) { later(at, function () { if (api.oncount) api.oncount(k); }); })(++n, next);
-      next = mantra(next);
-    }
-  }
-  api = {
-    online: null, oncount: null,
-    on: function (b) {
-      if (b === on) return; on = !!b; epoch++; clearInterval(timer); timer = 0;
-      var t = ctx.currentTime;
-      if (on) {
-        osc = ctx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = f0; osc.connect(lp); osc.start();
-        next = 0; n = 0; run(); timer = setInterval(run, 250);
-      } else if (osc) {
-        var old = osc; osc = null;
-        if (out.gain.cancelAndHoldAtTime) { out.gain.cancelAndHoldAtTime(t); old.frequency.cancelAndHoldAtTime(t); }
-        else { out.gain.cancelScheduledValues(t); old.frequency.cancelScheduledValues(t); }
-        out.gain.setTargetAtTime(0, t, 0.25);
-        setTimeout(function () { try { old.stop(); old.disconnect(); } catch (e) {} }, 1800);
-      }
-    }
-  };
-  return api;
-}
-
 /* ---------------------------------------------------------------- 4. PLAYING */
-var T = '', A = '', line = -1, count = 0, tickT = 0, sleepT = 0;      // the tone and the background that are on; '' = none
+var T = '', A = '', tickT = 0, sleepT = 0;               // the tone and the background that are on; '' = none
+var line = -1, count = 0, singing = false, rang = 0;     // the Gayatri: line being sung, mantra number, is it on, when it last stopped
+function sing(b) {                                       // start or stop the Gayatri
+  if (!b) { line = -1; count = 0; }
+  if (b === singing) return;
+  try {
+    if (b && !gayatri) throw new Error('gayatri.js did not load');
+    gayatri.on(b); singing = b; if (!b) rang = Date.now();
+  } catch (e) {
+    singing = false; T = ''; setTimeout(apply, 0);
+    toast('The Gayatri could not start. Open the app online once and try again.');
+  }
+}
 function apply() {                                       // make the sound match T and A. Everything fades.
   var any = !!(T || A), t = toneOf(T);
   if (any) {
@@ -196,15 +152,14 @@ function apply() {                                       // make the sound match
   if (t && t.beat) tone.set({ freq: t.beat[0], mode: 'binaural', beat: t.beat[1], wave: 'sine', vol: TONE_VOL });
   if (t && t.pure) tone.set({ freq: t.pure, mode: 'pure', wave: 'sine', vol: TONE_VOL });
   tone.on(!!(t && (t.beat || t.pure)));
-  var gy = !!(t && t.gayatri);
-  chant.set({ sa: SA, drone: true, droneVol: 0.5, bpm: 0 }); chant.on(gy);
-  if (!gy) { line = -1; count = 0; }
-  guide.on(gy);
+  sing(!!(t && t.gayatri));
   amb.active().forEach(function (id) { if (id !== A) amb.set(id, 0); });
   if (A) amb.set(A, AMB_VOL);
   if (!any) {
     clearInterval(tickT); tickT = 0;
-    sleepT = setTimeout(function () { if (!T && !A) { ctx.suspend(); try { keep.pause(); } catch (e) {} } }, 2500);   // let the fade finish, then let the phone sleep
+    // Let the fade finish, then let the phone sleep. If the Gayatri has just stopped, wait for its hall to ring out first.
+    var wait = Math.max(2500, NG ? rang + NG.TAIL * 1000 - Date.now() : 0);
+    sleepT = setTimeout(function () { if (!T && !A) { ctx.suspend(); try { keep.pause(); } catch (e) {} } }, wait);
   }
   media(); draw();
 }
@@ -220,14 +175,20 @@ function media() {                                       // lock screen title an
 document.addEventListener('visibilitychange', function () { if (!document.hidden && ctx && (T || A)) ctx.resume(); });
 
 /* ---------------------------------------------------------------- 5. SCREEN AND BOOT */
+var said = null, sayT = 0;
+function say(text) {                                     // change the line under the mantra with a short fade
+  if (text === said) return; said = text;
+  var m = $('#mean'); m.style.opacity = 0; clearTimeout(sayT);
+  sayT = setTimeout(function () { m.textContent = said; m.style.opacity = 1; }, 280);
+}
 function draw() {
   Array.prototype.forEach.call($('#tones').children, function (b) { b.setAttribute('aria-pressed', b.dataset.id === T); });
   Array.prototype.forEach.call($('#ambs').children, function (b) { b.setAttribute('aria-pressed', b.dataset.id === A); });
   $('#stop').hidden = !(T || A);
-  var gy = T === 'gayatri';
-  $('#mantra').hidden = !gy;
-  Array.prototype.forEach.call($('#mantra').querySelectorAll('span'), function (s, i) { s.className = i === line ? 'now' : ''; });
-  $('#mantra em').textContent = count ? 'Mantra ' + count + ' · recite with the tone' : 'Recite with the tone';
+  $('#mantra').hidden = T !== 'gayatri';
+  Array.prototype.forEach.call($('#lines').children, function (s, i) { s.className = i === line ? 'now' : ''; });
+  say(LINES[line] ? LINES[line].mean : INVITE);
+  $('#num').textContent = count ? 'Mantra ' + count : '';
 }
 function card(id, name, hint, onTap) {
   var b = el('button', null, 'card'); b.type = 'button'; b.dataset.id = id;
@@ -237,8 +198,7 @@ function card(id, name, hint, onTap) {
 function build() {
   TONES.forEach(function (t) { $('#tones').appendChild(card(t.id, t.name, t.hint, function () { T = T === t.id ? '' : t.id; apply(); })); });
   AMBS.forEach(function (a) { $('#ambs').appendChild(card(a[0], a[1], null, function () { A = A === a[0] ? '' : a[0]; apply(); })); });
-  SCORE.forEach(function (l) { $('#mantra').appendChild(el('span', l.text)); });
-  $('#mantra').appendChild(el('em'));
+  LINES.forEach(function (l) { $('#lines').appendChild(el('span', l.text)); });
   $('#stop').onclick = function () { T = A = ''; apply(); };
 }
 build(); draw();
