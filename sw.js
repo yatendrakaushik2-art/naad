@@ -8,11 +8,11 @@
  *     with the cached copy as the fallback when offline.
  *   - Other sites (the font): cache first.
  *
- * Releasing: bump SHELL on every release, and the ?v= on sounds.js in index.html and the version in the Guide credit. Bump AUDIO only if a recording changes.
+ * Releasing: bump SHELL on every release, and the ?v= on sounds.js and gayatri.js in index.html and the version in the Guide credit. Bump AUDIO only if a recording changes.
  */
-const SHELL = 'naad-v12';
+const SHELL = 'naad-v13';
 const AUDIO = 'naad-audio-v1';
-const FILES = ['./', './index.html', './full.html', './v4.html', './sounds.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './full.html', './v4.html', './sounds.js', './gayatri.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

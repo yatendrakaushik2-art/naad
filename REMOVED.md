@@ -1,3 +1,16 @@
+# What changed in 5.2.0
+
+The Gayatri was rearranged for a choir. Nothing else on the screen changed.
+
+| Removed in 5.2.0 | Where it is |
+| --- | --- |
+| The plain guide tone: one soft triangle wave an octave over Sa that sang the three accents, with the caption "Recite with the tone" | `createGuide()` and `SCORE` in `index.html` at commit `7c8f254` on `main` (5.1.0) |
+| The Gayatri's use of the shared tanpura | `createChant()` is still in `sounds.js`, unchanged, and `full.html` still uses it. The Gayatri now has its own tanpura in `gayatri.js` |
+
+To make the new Gayatri plainer, set a layer to 0 in `MIX` at the top of `gayatri.js`. With `women: 0, bowl: 0, halo: 0, hall: 0` only the tanpura and the men are left.
+
+---
+
 # What changed in 5.1.0
 
 5.0.0 trimmed too much. 5.1.0 brought sounds back and took the timer out, because Dhyan is the timer.

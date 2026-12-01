@@ -32,17 +32,49 @@ Naad is a single-page web app. It installs to the phone home screen, works offli
 | `v4.html` | The 4.0.0 retro simple screen, unchanged: six tones, Own Hz, five backgrounds, level sliders |
 | `full.html` | The full 3.2.4 app, unchanged: five tabs, 56 presets, 37 ambience sounds, Shastra, Guide, an **i** beside every sound |
 
-All three use the same `sounds.js` and `audio/`. [REMOVED.md](REMOVED.md) lists everything that left the main screen and how to bring one item back.
+All three use the same `sounds.js` and `audio/`. The main screen also loads `gayatri.js`. [REMOVED.md](REMOVED.md) lists everything that left the main screen and how to bring one item back.
 
 ### How the main screen is built
 
-The script in `index.html` has five numbered sections. The first holds everything you would want to change:
+The script in `index.html` has five numbered sections. The first holds the two lists you would want to change:
 
-- `TONES`: each tone is a recipe. `beat: [carrier, beat]` is a binaural beat, `pure: hertz` is one steady tone, `gayatri: true` starts the tanpura and the guide voice.
+- `TONES`: each tone is a recipe. `beat: [carrier, beat]` is a binaural beat, `pure: hertz` is one steady tone, `gayatri: true` starts the Gayatri from `gayatri.js`.
 - `AMBS`: the backgrounds, as `[scene id, label]`. The id must be one from `NaadSound.SCENES`.
-- `SCORE`: the Gayatri as four lines. Each syllable is `[pitch, beats]` with pitch `L` (anudatta, 8/9 of Sa), `M` (udatta, Sa), `H` (svarita, 16/15 of Sa) or `R` (long svarita, rising from Sa). `SA`, `BEAT`, `GAP` and `BREATH` set the pitch and pace.
 
-`createGuide()` writes one whole mantra onto a single oscillator ahead of time as pitch and level curves, so it keeps time when the phone throttles the page. Every change is a glide.
+### The Gayatri (`gayatri.js`, since 5.2.0)
+
+One file holds the whole piece: the score, the players and the room. It needs nothing from `sounds.js`, so it can be copied into Dhyan as it is.
+
+| Layer | What it is |
+| --- | --- |
+| Tanpura | Four plucked strings (Pa, Sa, Sa, low Sa), each a little left or right |
+| Men | Three voices on Sa (C sharp, 138.59 Hz). They chant the three Vedic accents and shape the vowel of every syllable |
+| Women | Three voices an octave above, softer and further away |
+| Bowl | One soft singing bowl on Sa as each mantra begins |
+| Halo | Five quiet overtones of Sa that rise in the breath between two mantras |
+| Hall | One long warm reverb that every layer shares |
+
+What you would change is at the top of the file:
+
+- `SA`, `BEAT`, `GAP`, `BREATH`: the pitch and the pace. One mantra takes 26.75 seconds.
+- `MIX`: one level for each layer. Set a layer to 0 to hear the piece without it.
+- `LINES`: the four lines. Each has the text for the screen, its meaning, how full it is sung (`lift`), and its syllables as `[pitch, beats, vowel, onset]`. Pitch is `L` (anudatta, 8/9 of Sa), `M` (udatta, Sa), `H` (svarita, 16/15 of Sa) or `R` (long svarita, rising from Sa).
+- `VOWEL`: the three formants of each vowel.
+
+How it works:
+
+- A voice is an oscillator with the harmonics of a throat, sent through three band-pass filters. The filters are the mouth: moving them changes the vowel. A little hiss goes through the same filters, and that is the breath in the voice. No consonant is spoken. A stop is a short dip in level.
+- `voicing()` works out from the filter maths how loud each vowel comes out on each pitch, and evens them. Without it some syllables boom and others vanish.
+- The hall is a `ConvolverNode` fed with 3.4 seconds of shaped noise. The noise is made in code from a fixed seed, so it is the same hall on every visit.
+- Syllables on Sa go to the hall at full level and the two accents at a seventh. What rings on after a line is then the home note, and not three neighbouring notes at once.
+- `mantra()` writes one whole mantra onto the audio clock ahead of time, so it keeps time when the phone throttles the page. Every pitch, level and vowel change is a glide.
+- A stop fades the players in under a second and lets the hall ring out. `TAIL` tells the page how long to keep the audio awake for that.
+
+To measure a change, render it: `node tools/render-gayatri.js out.wav 60` (needs `npm i playwright`). Add a mix as JSON to hear one layer: `'{"tanpura":0,"women":0,"bowl":0,"halo":0}'` is the men alone. Read the loudness with `ffmpeg -i out.wav -af ebur128 -f null -`.
+
+The meanings shown under the mantra are Likely. They follow the common reading, with "Sun" for Savitr and "we hold within" for dhimahi. Some scholars read dhimahi as "may we make our own".
+
+Signal checks cannot judge beauty. The mix was balanced by measurement, and no one listened to it as part of the checks.
 
 Everything below this section describes `full.html`, apart from Project layout and Releasing.
 
@@ -148,7 +180,8 @@ The claims and their sources are in [docs/RESEARCH.md](docs/RESEARCH.md). Naad i
 ## Project layout
 
 ```
-index.html            The main screen (5.0.0): markup, styles, script
+index.html            The main screen (5.2.0): markup, styles, script
+gayatri.js            The Gayatri: score, choir, tanpura, bowl, hall
 v4.html               The 4.0.0 retro simple screen, kept unchanged
 full.html             The full 3.2.4 app, kept unchanged
 REMOVED.md            What left the main screen in 4.0.0 and 5.0.0 and where it is
@@ -158,6 +191,7 @@ sw.js                 Service worker: offline shell, recordings cached on first 
 manifest.webmanifest  Install metadata
 icon-192.png, icon-512.png, icon.svg
 tools/mkaudio.py      Builds audio/ from the source recordings
+tools/render-gayatri.js  Renders the Gayatri to a WAV file, so the mix can be measured
 docs/RESEARCH.md      Evidence behind every label, with links
 CHANGELOG.md
 ```
@@ -248,7 +282,7 @@ No one has listened to these on a real phone speaker as part of the checks. Sign
 ## Releasing
 
 1. Bump `SHELL` in `sw.js`. Bump `AUDIO` only if a recording changed.
-2. Update the `?v=` on `sounds.js` in `index.html`, and add a `CHANGELOG.md` entry. If something leaves the main screen, log it in `REMOVED.md`.
+2. Update the `?v=` on `sounds.js` and `gayatri.js` in `index.html`, and add a `CHANGELOG.md` entry. If something leaves the main screen, log it in `REMOVED.md`.
 3. Commit and push `main`. GitHub Pages serves the branch.
 
 ## Sound credits and licences
@@ -270,6 +304,7 @@ The first seven were taken from the [Blanket](https://github.com/rafaelmardojai/
 
 - **Recordings, not synthesis, for ambience.** Version 2 made rain, birds and a cafe from noise and oscillators. They did not sound real. Real recordings cost 12 MB and a licence table, and are worth it.
 - **Synthesis for noise colours and tones.** These are defined by mathematics, so code is the exact source.
+- **Synthesis for the Gayatri too.** A recording would fix the pitch, the pace and the singer, and bring a licence. Made in code, the score is the source: change a number and the mantra changes.
 - **An i on every sound.** The claims around sound frequencies run far ahead of the evidence. The app shows the tradition and the trial evidence side by side and labels which is which.
 - **Tone presets play pure.** A preset should sound the same every time it is tapped.
 - **One file per concern.** `index.html` is the instrument, `sounds.js` is the engine and the reference text. No framework, no build.
@@ -277,6 +312,7 @@ The first seven were taken from the [Blanket](https://github.com/rafaelmardojai/
 ## Known limits
 
 - Phone speakers are weak below about 150 Hz. Low tones and slow binaural beats need headphones.
+- The Gayatri's voices sing vowels only. They carry the pitch, the pace and the vowels of the mantra, and they do not say its consonants.
 - Ogg Opus decoding needs Chrome, Firefox, Edge, or Safari 18.4 and later.
 - Mobile browsers may pause audio in the background on some phones despite the keep-alive.
 - The Moodist recordings do not carry per-file authorship, so they are credited as a set.
